@@ -225,10 +225,15 @@ class UserController extends Controller
         }
     }
 
-    public function logout() {
+    public function logout(Request $request) {
         try {
             Auth::logout();
-            return redirect('/login')->with('success', 'Logged out successfully.');
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return redirect('/login')
+                ->with('success', 'Logged out successfully.')
+                ->with('clear_offline_cache', true);
         } catch (Exception $e) {
             \Log::error('Error during logout: ' . $e->getMessage());
             return redirect()->back()->with('error', 'Failed to log out. Please try again.');

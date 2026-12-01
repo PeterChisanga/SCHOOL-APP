@@ -21,4 +21,11 @@
      class="pp-portal-link {{ request()->routeIs('parent.results') ? 'active' : '' }}">
     <i class="fas fa-chart-bar"></i> Results
   </a>
+  @if(session('otp_verified'))
+    <a href="{{ route('parent.logout') }}"
+       class="pp-portal-link"
+       title="Exit Parent Portal and clear offline data">
+      <i class="fas fa-sign-out-alt"></i> Exit
+    </a>
+  @endif
 </div>

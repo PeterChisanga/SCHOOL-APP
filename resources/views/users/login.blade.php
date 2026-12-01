@@ -2,43 +2,15 @@
 <html lang="en">
     <head>
         <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Login</title>
-        <!-- Google Font: Source Sans Pro -->
-       <link rel="stylesheet" href="style.css" />
-
-        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Source+Sans+Pro:300,400,400i,700&display=fallback">
-
+        <title>Staff Login — E-School Zambia</title>
+        @include('partials.pwa-head')
+        <link rel="stylesheet" href="{{ asset('style.css') }}" />
         <link rel="stylesheet" href="{{ asset('plugins/fontawesome-free/css/all.min.css') }}">
-        <!-- Ionicons -->
-        <link rel="stylesheet" href="https://code.ionicframework.com/ionicons/2.0.1/css/ionicons.min.css')">
-        <!-- Tempusdominus Bootstrap 4 -->
-        <!-- Tempusdominus Bootstrap 4 -->
-        <link rel="stylesheet" href="{{ asset('plugins/tempusdominus-bootstrap-4/css/tempusdominus-bootstrap-4.min.css') }}">
-        <!-- iCheck -->
         <link rel="stylesheet" href="{{ asset('plugins/icheck-bootstrap/icheck-bootstrap.min.css') }}">
-        <!-- JQVMap -->
-        <link rel="stylesheet" href="{{ asset('plugins/jqvmap/jqvmap.min.css') }}">
-        <!-- Theme style -->
         <link rel="stylesheet" href="{{ asset('dist/css/adminlte.min.css') }}">
-        <!-- overlayScrollbars -->
-        <link rel="stylesheet" href="{{ asset('plugins/overlayScrollbars/css/OverlayScrollbars.min.css') }}">
-        <!-- Daterange picker -->
-        <link rel="stylesheet" href="{{ asset('plugins/daterangepicker/daterangepicker.css') }}">
-        <!-- summernote -->
-        <link rel="stylesheet" href="{{ asset('plugins/summernote/summernote-bs4.min.css') }}">
-
-        <link
-        href="https://fonts.googleapis.com/css2?family=Nunito:wght@600&family=Poppins:wght@100;200;300;400;600;700&display=swap"
-        rel="stylesheet"
-        />
-        <link
-        rel="stylesheet"
-        href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.css"
-        />
-
     </head>
     <body>
+        @include('partials.pwa-runtime')
         <header class="simple-header">
             <nav>
                 <a href="/"><img src="images/logo_school.png" alt="" /></a>
@@ -97,10 +69,15 @@
                                     @enderror
                                 </div>
                                 <!-- Submit Button -->
-                                <div class="form-group mb-0">
-                                    <button type="submit" class="btn btn-primary">
+                                <div class="form-group mb-2">
+                                    <button type="submit" class="btn btn-primary btn-block">
                                         {{ __('Login') }}
                                     </button>
+                                </div>
+                                <div class="text-center pt-2 border-top mt-3">
+                                    <a href="{{ route('parent.search.page') }}" class="text-success font-weight-bold" style="font-size: 0.9rem;">
+                                        <i class="fas fa-user-friends mr-1"></i> Parent? Open Parent Portal
+                                    </a>
                                 </div>
                             </form>
                         </div>
@@ -123,10 +100,7 @@
         }
         </script>
 
+        <script src="{{ asset('plugins/jquery/jquery.min.js') }}"></script>
     </body>
-
-    <script src="plugins/jquery/jquery.min.js"></script>
-    <!-- jQuery UI 1.11.4 -->
-    <script src="plugins/jquery-ui/jquery-ui.min.js"></script>
 </html>
 

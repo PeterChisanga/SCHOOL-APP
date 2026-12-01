@@ -1,0 +1,259 @@
+/* E-School Zambia — Mobile App & PWA UI Layer */
+:root {
+  --es-primary: #0f5132;
+  --es-primary-light: #1e8449;
+  --es-accent: #f59e0b;
+  --es-bg: #f3f6f9;
+  --es-surface: #ffffff;
+  --es-text: #111827;
+  --es-muted: #6b7280;
+  --es-border: #e5e7eb;
+  --es-bottom-nav-h: 62px;
+  --es-safe-top: env(safe-area-inset-top, 0px);
+  --es-safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: rgba(15, 81, 50, 0.14);
+}
+
+body {
+  overscroll-behavior-y: contain;
+}
+
+/* ── Connectivity Banner ───────────────────────────────────────────── */
+#eschool-offline-banner {
+  display: none;
+  position: sticky;
+  top: 0;
+  z-index: 1060;
+  background: #92400e;
+  color: #fffbeb;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 9px 14px;
+  text-align: center;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+}
+
+#eschool-offline-banner.is-visible {
+  display: flex;
+}
+
+#eschool-offline-banner.is-online-toast {
+  background: #0f5132;
+  color: #ecfdf5;
+}
+
+/* ── Global Touch & Table Safety on Mobile ─────────────────────────── */
+@media (max-width: 991.98px) {
+  /* Override desktop p-5 (48px!) wrapper padding on phones & tablets */
+  .content-wrapper,
+  .content-wrapper.p-5 {
+    padding: 12px 12px calc(var(--es-bottom-nav-h) + var(--es-safe-bottom) + 20px) !important;
+    min-height: 100vh !important;
+  }
+
+  /* Compact top navbar */
+  .main-header.navbar {
+    padding-top: max(6px, var(--es-safe-top));
+    min-height: 52px;
+  }
+
+  /* Prevent Android/iOS input zoom-on-focus and meet 44px touch targets */
+  input.form-control,
+  select.form-control,
+  textarea.form-control,
+  .pp-input,
+  .custom-select {
+    font-size: 16px !important;
+    min-height: 44px;
+  }
+
+  textarea.form-control {
+    min-height: 88px;
+  }
+
+  .btn {
+    min-height: 40px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  .btn.btn-xs,
+  .btn.btn-sm {
+    min-height: 36px;
+    padding: 6px 11px;
+  }
+
+  /* Keep cards clean and prevent horizontal page overflow */
+  .card {
+    border-radius: 12px;
+    box-shadow: 0 1px 6px rgba(15, 23, 42, 0.06);
+    margin-bottom: 14px;
+  }
+
+  .card-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 12px 14px;
+  }
+
+  .card-body {
+    padding: 14px;
+  }
+
+  .card-title {
+    font-size: 1rem;
+    font-weight: 600;
+  }
+
+  /* Smooth horizontal scroll for wide data tables */
+  .es-table-scroll,
+  .table-responsive {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    border-radius: 8px;
+  }
+
+  .table td,
+  .table th {
+    padding: 0.55rem 0.65rem;
+    font-size: 0.875rem;
+    white-space: nowrap;
+  }
+
+  /* Dashboard stat boxes */
+  .small-box {
+    border-radius: 12px;
+    margin-bottom: 12px;
+  }
+
+  .small-box .inner h3 {
+    font-size: 1.65rem;
+  }
+
+  .info-box {
+    border-radius: 12px;
+    min-height: 76px;
+  }
+
+  /* Action button groups wrap nicely instead of clipping */
+  .btn-group {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  /* Parent portal padding tuning */
+  .pp-wrap {
+    padding: 16px 12px calc(var(--es-bottom-nav-h) + var(--es-safe-bottom) + 24px) !important;
+  }
+
+  .pp-card-body {
+    padding: 18px 16px !important;
+  }
+
+  /* Hide desktop footer behind bottom tab bar */
+  .main-footer {
+    display: none !important;
+  }
+
+  /* Mobile sidebar drawer polish */
+  .main-sidebar {
+    padding-bottom: calc(var(--es-bottom-nav-h) + var(--es-safe-bottom) + 16px);
+  }
+
+  .nav-sidebar .nav-link {
+    padding: 0.65rem 0.9rem;
+    font-size: 0.94rem;
+  }
+}
+
+/* ── Fixed Bottom Navigation Bar (Mobile Only) ─────────────────────── */
+.eschool-bottom-nav {
+  display: none;
+}
+
+@media (max-width: 991.98px) {
+  .eschool-bottom-nav {
+    display: flex;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 1045;
+    height: calc(var(--es-bottom-nav-h) + var(--es-safe-bottom));
+    padding-bottom: var(--es-safe-bottom);
+    background: #ffffff;
+    border-top: 1px solid #e5e7eb;
+    box-shadow: 0 -2px 12px rgba(15, 23, 42, 0.08);
+    align-items: stretch;
+    justify-content: space-around;
+  }
+
+  .eschool-bottom-nav__item {
+    flex: 1 1 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    text-decoration: none !important;
+    color: #64748b;
+    font-size: 11px;
+    font-weight: 600;
+    border: none;
+    background: transparent;
+    padding: 6px 4px;
+    position: relative;
+    cursor: pointer;
+    transition: color 0.15s ease;
+  }
+
+  .eschool-bottom-nav__item i {
+    font-size: 18px;
+    line-height: 1;
+  }
+
+  .eschool-bottom-nav__item.is-active {
+    color: var(--es-primary);
+  }
+
+  .eschool-bottom-nav__item.is-active::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 22%;
+    right: 22%;
+    height: 3px;
+    background: var(--es-primary);
+    border-radius: 0 0 3px 3px;
+  }
+
+  .eschool-bottom-nav__item:active {
+    background: rgba(15, 81, 50, 0.06);
+  }
+
+  /* Online-only indicator dot on Tier 1 financial tab when offline */
+  body.is-offline .eschool-bottom-nav__item[data-tier="online"] {
+    opacity: 0.55;
+  }
+}
+
+/* ── Hide offline/bottom chrome when printing ──────────────────────── */
+@media print {
+  .eschool-bottom-nav,
+  #eschool-offline-banner {
+    display: none !important;
+  }
+}

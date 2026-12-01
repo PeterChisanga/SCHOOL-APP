@@ -1,0 +1,22 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.eschoolzambia.app",
+      "sha256_cert_fingerprints": [
+        "F8:AD:CF:8A:45:A1:A5:5D:C7:40:AC:E6:31:20:20:9D:12:1B:E1:FB:29:A7:8C:BB:20:A9:51:3B:5B:8F:FC:33"
+      ]
+    }
+  },
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.eschoolzambia.app.staging",
+      "sha256_cert_fingerprints": [
+        "F8:AD:CF:8A:45:A1:A5:5D:C7:40:AC:E6:31:20:20:9D:12:1B:E1:FB:29:A7:8C:BB:20:A9:51:3B:5B:8F:FC:33"
+      ]
+    }
+  }
+]

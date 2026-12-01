@@ -513,7 +513,27 @@ class ExamController extends Controller {
     //     return $pdf->download("exam_results_{$pupil->first_name}_{$term}.pdf");
     // }
 
-    public function exportPdf(Pupil $pupil, $term) {
+    public function exportPdf($pupil, $term) {
+        if (!auth()->check() && !session('otp_verified')) {
+            abort(403, 'Unauthorized access to exam results.');
+        }
+
+        $pupil = $pupil instanceof Pupil ? $pupil : Pupil::findOrFail($pupil);
+
+        $isAuthorizedStaff = auth()->check()
+            && (int) auth()->user()->school_id === (int) $pupil->school_id;
+
+        $verifiedPupilIds = array_map(
+            'intval',
+            (array) session('otp_pupil_ids', array_filter([session('otp_pupil_id')]))
+        );
+        $isAuthorizedParent = (bool) session('otp_verified')
+            && in_array((int) $pupil->id, $verifiedPupilIds, true);
+
+        if (!$isAuthorizedStaff && !$isAuthorizedParent) {
+            abort(403, 'Unauthorized access to exam results.');
+        }
+
         $schoolId = $pupil->school_id;
         $school   = School::find($schoolId);
 
