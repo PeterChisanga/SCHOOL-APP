@@ -689,6 +689,25 @@ class ParentPaymentController extends Controller
         }
     }
 
+    public function logout(Request $request)
+    {
+        $request->session()->forget([
+            'otp_verified',
+            'otp_verified_phone',
+            'otp_pupil_id',
+            'otp_pupil_ids',
+            'otp_code',
+            'otp_phone',
+            'otp_expires_at',
+            'pending_payment_reference',
+        ]);
+        $request->session()->regenerateToken();
+
+        return redirect()->route('parent.search.page')
+            ->with('success', 'You have exited the Parent Portal.')
+            ->with('clear_offline_cache', true);
+    }
+
     private function formatPhoneNumber(string $phone): string
     {
         $phone = preg_replace('/[^0-9+]/', '', $phone);

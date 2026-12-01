@@ -71,5 +71,6 @@ class Kernel extends HttpKernel
         'teacher' => \App\Http\Middleware\TeacherMiddleware::class,
         'student' => \App\Http\Middleware\StudentMiddleware::class,
         'premium' => \App\Http\Middleware\PremiumAccess::class,
+        'no.store' => \App\Http\Middleware\NoStoreSensitive::class,
     ];
 }
