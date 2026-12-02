@@ -133,23 +133,28 @@
     <p>
       School and pupil records are controlled by each participating school and retained for as long as
       the school maintains an active account or as required by educational and financial record-keeping
-      obligations. Parents or staff requesting correction or deletion of their personal data should
-      contact their school administrator or reach us directly via the contact details below.
+      obligations. Parents or staff can request account or personal data deletion at any time by following
+      our <a href="{{ route('account.deletion') }}">Account &amp; Data Deletion instructions</a> or by
+      contacting their school administrator.
     </p>
 
     <h2>6. Children's Privacy</h2>
     <p>
-      e-School Zambia is a school-managed platform intended for use by school staff and parents/guardians.
-      Pupil records are entered and maintained exclusively by authorized school administrators and teachers,
-      and parent access requires phone number verification via OTP.
+      e-School Zambia is a school-managed platform intended for adult school staff and parents/guardians
+      (ages 18+). Pupil records are entered and maintained exclusively by authorized school administrators
+      and teachers, and parent access requires phone number verification via OTP.
     </p>
 
     <h2>7. Contact Us</h2>
     <p>
       If you have questions about this Privacy Policy or wish to submit a data privacy or account deletion
-      request, please contact the e-School Zambia team through
-      <a href="{{ url('/contact') }}">e-schoolzambia.site/contact</a>.
+      request, please contact the e-School Zambia team:
     </p>
+    <ul>
+      <li>Email: <a href="mailto:eschool240@gmail.com">eschool240@gmail.com</a></li>
+      <li>Phone: <a href="tel:+260765574796">+260 765 574 796</a></li>
+      <li>Web: <a href="{{ url('/contact') }}">e-schoolzambia.site/contact</a></li>
+    </ul>
   </main>
 
   @include('partials.pwa-runtime')

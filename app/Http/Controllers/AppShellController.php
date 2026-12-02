@@ -40,4 +40,9 @@ class AppShellController extends Controller
     {
         return view('app.privacy-policy');
     }
+
+    public function accountDeletion()
+    {
+        return view('app.account-deletion');
+    }
 }
