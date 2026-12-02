@@ -46,6 +46,7 @@ Route::get('/app', [AppShellController::class, 'entry'])->name('app.entry');
 Route::get('/offline', [AppShellController::class, 'offline'])->name('offline.page');
 Route::get('/app/online-required', [AppShellController::class, 'onlineRequired'])->name('offline.online-required');
 Route::get('/privacy-policy', [AppShellController::class, 'privacyPolicy'])->name('privacy.policy');
+Route::get('/account-deletion', [AppShellController::class, 'accountDeletion'])->name('account.deletion');
 
 // ── Tier 1 Strictly-Online Parent Auth & Payment Routes (no-store) ───
 Route::middleware(['no.store'])->group(function () {

@@ -26,3 +26,4 @@ HANDOFF*.md
 /android-app/*.keystore
 /android-app/*.jks
 /android-app/keystore.properties
+/play-store-assets/
