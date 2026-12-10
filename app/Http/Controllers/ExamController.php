@@ -534,6 +534,12 @@ class ExamController extends Controller {
             abort(403, 'Unauthorized access to exam results.');
         }
 
+        // Parents only receive results once the pupil's fee balance is zero.
+        // Staff printing on school business are unaffected.
+        if ($isAuthorizedParent && !$isAuthorizedStaff && $pupil->outstandingBalance() > 0) {
+            abort(403, 'Results are withheld until the outstanding fee balance is cleared.');
+        }
+
         $schoolId = $pupil->school_id;
         $school   = School::find($schoolId);
 

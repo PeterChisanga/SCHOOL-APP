@@ -61,7 +61,9 @@
                                         <th>Date</th>
                                         <th class="text-center">Present</th>
                                         <th class="text-center">Absent</th>
-                                        <th>Absentees</th>
+                                        <th class="text-center">Sick</th>
+                                        <th class="text-center">Permission</th>
+                                        <th>Absentees / notes</th>
                                         <th style="width: 120px;"></th>
                                     </tr>
                                 </thead>
@@ -70,6 +72,9 @@
                                         @php
                                             $presentCount = $rows->where('status', 'present')->count();
                                             $absentees = $rows->where('status', 'absent');
+                                            $sick = $rows->where('status', 'sick');
+                                            $excused = $rows->where('status', 'excused');
+                                            $name = fn ($a) => trim(($a->pupil->first_name ?? '') . ' ' . ($a->pupil->last_name ?? ''));
                                         @endphp
                                         <tr>
                                             <td class="align-middle">
@@ -81,11 +86,34 @@
                                             <td class="text-center align-middle text-danger">
                                                 <strong>{{ $absentees->count() }}</strong>
                                             </td>
+                                            <td class="text-center align-middle text-warning">
+                                                <strong>{{ $sick->count() }}</strong>
+                                            </td>
+                                            <td class="text-center align-middle text-info">
+                                                <strong>{{ $excused->count() }}</strong>
+                                            </td>
                                             <td class="align-middle">
-                                                @if ($absentees->isEmpty())
+                                                @if ($absentees->isEmpty() && $sick->isEmpty() && $excused->isEmpty())
                                                     <span class="badge badge-success">Everyone present</span>
                                                 @else
-                                                    {{ $absentees->map(fn ($a) => trim(($a->pupil->first_name ?? '') . ' ' . ($a->pupil->last_name ?? '')))->filter()->implode(', ') }}
+                                                    @if ($absentees->isNotEmpty())
+                                                        <div><span class="badge badge-danger">Absent</span>
+                                                            {{ $absentees->map($name)->filter()->implode(', ') }}</div>
+                                                    @endif
+                                                    @if ($sick->isNotEmpty())
+                                                        <div><span class="badge badge-warning">Sick</span>
+                                                            {{ $sick->map($name)->filter()->implode(', ') }}</div>
+                                                    @endif
+                                                    @if ($excused->isNotEmpty())
+                                                        <div><span class="badge badge-info">Permission</span>
+                                                            {{ $excused->map($name)->filter()->implode(', ') }}
+                                                            @foreach ($excused as $row)
+                                                                @if ($row->excuse_note)
+                                                                    <small class="text-muted">({{ $name($row) }}: {{ $row->excuse_note }})</small>
+                                                                @endif
+                                                            @endforeach
+                                                        </div>
+                                                    @endif
                                                 @endif
                                             </td>
                                             <td class="text-right align-middle">

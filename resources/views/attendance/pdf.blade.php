@@ -12,6 +12,9 @@
         th { background-color: #f2f2f2; }
         .status-present { color: #1a7a4a; font-weight: bold; }
         .status-absent { color: #b91c1c; font-weight: bold; }
+        .status-sick { color: #b45309; font-weight: bold; }
+        .status-excused { color: #1d4ed8; font-weight: bold; }
+        .note { color: #555; font-size: 10px; }
         .meta { margin-top: 18px; width: 100%; }
         .meta td { border: none; padding: 4px 0; }
         .summary-box { margin-top: 16px; border: 1px solid #444; padding: 8px; }
@@ -64,12 +67,16 @@
             <tr>
                 <th style="width: 40px;">No</th>
                 <th>Pupil</th>
-                <th style="width: 110px;">Status</th>
+                <th style="width: 140px;">Status</th>
+                <th style="width: 180px;">Note</th>
             </tr>
         </thead>
         <tbody>
             @forelse ($pupils as $index => $pupil)
-                @php $status = $existing[$pupil->id] ?? null; @endphp
+                @php
+                    $status = $existing[$pupil->id] ?? null;
+                    $note = $notes[$pupil->id] ?? null;
+                @endphp
                 <tr>
                     <td>{{ $index + 1 }}</td>
                     <td>{{ $pupil->first_name }} {{ $pupil->middle_name }} {{ $pupil->last_name }}</td>
@@ -78,13 +85,18 @@
                             <span class="status-present">Present</span>
                         @elseif ($status === 'absent')
                             <span class="status-absent">Absent</span>
+                        @elseif ($status === 'sick')
+                            <span class="status-sick">Sick</span>
+                        @elseif ($status === 'excused')
+                            <span class="status-excused">Absent (permission)</span>
                         @else
                             &mdash;
                         @endif
                     </td>
+                    <td class="note">{{ $note ?: '—' }}</td>
                 </tr>
             @empty
-                <tr><td colspan="3" class="center-text">No pupils enrolled.</td></tr>
+                <tr><td colspan="4" class="center-text">No pupils enrolled.</td></tr>
             @endforelse
         </tbody>
     </table>
@@ -92,6 +104,8 @@
     @php
         $presentCount = count(array_filter($existing, fn ($s) => $s === 'present'));
         $absentCount = count(array_filter($existing, fn ($s) => $s === 'absent'));
+        $sickCount = count(array_filter($existing, fn ($s) => $s === 'sick'));
+        $excusedCount = count(array_filter($existing, fn ($s) => $s === 'excused'));
         $recordedCount = count($existing);
     @endphp
 
@@ -99,6 +113,8 @@
         <strong>Summary:</strong>
         Present: {{ $presentCount }} &nbsp;|&nbsp;
         Absent: {{ $absentCount }} &nbsp;|&nbsp;
+        Sick: {{ $sickCount }} &nbsp;|&nbsp;
+        Absent with permission: {{ $excusedCount }} &nbsp;|&nbsp;
         Recorded: {{ $recordedCount }} of {{ $pupils->count() }}
         @if ($recordedCount === 0)
             &nbsp;|&nbsp; <em>No register was taken for this date.</em>
