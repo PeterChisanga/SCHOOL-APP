@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 
 use App\Http\Controllers\Admin\AdminAttendanceController;
 use App\Http\Controllers\AttendanceController;
+use App\Http\Controllers\TermDateController;
 use App\Http\Controllers\AppShellController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\SchoolController;
@@ -97,9 +98,13 @@ Route::middleware(['auth', 'admin', 'no.store'])
         Route::post('/', [PaymentDetailController::class, 'upsert'])->name('upsert');  // create or update
     });
 
-// Tier 2 offline-readable parent results & authorized PDF export
-Route::get('/parent/results/{pupilId}', [ParentPaymentController::class, 'showResults'])->name('parent.results');
-Route::get('/examResults/exportPdf/{pupil}/{term}', [ExamController::class, 'exportPdf'])->name('examResults.exportPdf');
+// Tier 2 offline-readable parent results & authorized PDF export.
+// Results are fee-gated, so these responses must never be cached and
+// re-served to another parent on a shared device.
+Route::middleware('no.store')->group(function () {
+    Route::get('/parent/results/{pupilId}', [ParentPaymentController::class, 'showResults'])->name('parent.results');
+    Route::get('/examResults/exportPdf/{pupil}/{term}', [ExamController::class, 'exportPdf'])->name('examResults.exportPdf');
+});
 
 // Public payment provider webhook (signature verified in controller)
 Route::post('/tumeny/webhook', [ParentPaymentController::class, 'tumenyWebhook'])->name('tumeny.webhook');
@@ -290,6 +295,8 @@ Route::group(['middleware' => 'teacher'], function() {
         Route::get('stats', [AttendanceController::class, 'summary'])->name('stats');
         Route::get('days', [AttendanceController::class, 'days'])->name('days');
         Route::get('pdf', [AttendanceController::class, 'pdf'])->name('pdf');
+        Route::get('pupil/{pupil}', [AttendanceController::class, 'pupilSheet'])->name('pupil');
+        Route::get('pupil/{pupil}/pdf', [AttendanceController::class, 'pupilSheetPdf'])->name('pupil.pdf');
     });
 });
 
@@ -299,7 +306,13 @@ Route::group(['middleware' => 'admin'], function () {
         Route::get('/', [AdminAttendanceController::class, 'index'])->name('index');
         Route::get('classes/{class}', [AdminAttendanceController::class, 'show'])->name('show');
         Route::get('classes/{class}/pdf', [AdminAttendanceController::class, 'pdf'])->name('pdf');
+        Route::get('pupil/{pupil}', [AdminAttendanceController::class, 'pupilSheet'])->name('pupil');
+        Route::get('pupil/{pupil}/pdf', [AdminAttendanceController::class, 'pupilSheetPdf'])->name('pupil.pdf');
     });
+
+    // Term date ranges (drive per-pupil attendance sheets)
+    Route::get('settings/term-dates', [TermDateController::class, 'index'])->name('term-dates.index');
+    Route::put('settings/term-dates', [TermDateController::class, 'update'])->name('term-dates.update');
 });
 
 Route::group(['middleware' => 'parent'], function() {

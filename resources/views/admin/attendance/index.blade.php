@@ -21,24 +21,34 @@
         </div>
         <div class="card-body">
             <div class="row">
-                <div class="col-lg-3 col-6">
+                <div class="col-lg-2 col-6">
                     <div class="small-box bg-info">
                         <div class="inner"><h3>{{ $summary['classes'] }}</h3><p>Classes</p></div>
                     </div>
                 </div>
-                <div class="col-lg-3 col-6">
+                <div class="col-lg-2 col-6">
                     <div class="small-box bg-success">
                         <div class="inner"><h3>{{ $summary['taken'] }}</h3><p>Registers taken</p></div>
                     </div>
                 </div>
-                <div class="col-lg-3 col-6">
+                <div class="col-lg-2 col-6">
                     <div class="small-box bg-primary">
                         <div class="inner"><h3>{{ $summary['present'] }}</h3><p>Present</p></div>
                     </div>
                 </div>
-                <div class="col-lg-3 col-6">
+                <div class="col-lg-2 col-4">
                     <div class="small-box bg-danger">
                         <div class="inner"><h3>{{ $summary['absent'] }}</h3><p>Absent</p></div>
+                    </div>
+                </div>
+                <div class="col-lg-2 col-4">
+                    <div class="small-box bg-warning">
+                        <div class="inner"><h3>{{ $summary['sick'] }}</h3><p>Sick</p></div>
+                    </div>
+                </div>
+                <div class="col-lg-2 col-4">
+                    <div class="small-box bg-info">
+                        <div class="inner"><h3>{{ $summary['excused'] }}</h3><p>Permission</p></div>
                     </div>
                 </div>
             </div>
@@ -55,6 +65,8 @@
                                 <th class="text-center">Enrolled</th>
                                 <th class="text-center">Present</th>
                                 <th class="text-center">Absent</th>
+                                <th class="text-center">Sick</th>
+                                <th class="text-center">Permission</th>
                                 <th class="text-center">Register</th>
                                 <th style="width: 160px;"></th>
                             </tr>
@@ -69,6 +81,8 @@
                                     <td class="text-center align-middle">{{ $row['enrolled'] }}</td>
                                     <td class="text-center align-middle text-success"><strong>{{ $row['taken'] ? $row['present'] : '—' }}</strong></td>
                                     <td class="text-center align-middle text-danger"><strong>{{ $row['taken'] ? $row['absent'] : '—' }}</strong></td>
+                                    <td class="text-center align-middle text-warning"><strong>{{ $row['taken'] ? $row['sick'] : '—' }}</strong></td>
+                                    <td class="text-center align-middle text-info"><strong>{{ $row['taken'] ? $row['excused'] : '—' }}</strong></td>
                                     <td class="text-center align-middle">
                                         @if ($row['taken'])
                                             <span class="badge badge-success">Taken</span>

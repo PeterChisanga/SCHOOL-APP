@@ -37,6 +37,8 @@
             @php
                 $presentCount = count(array_filter($existing, fn ($s) => $s === 'present'));
                 $absentCount = count(array_filter($existing, fn ($s) => $s === 'absent'));
+                $sickCount = count(array_filter($existing, fn ($s) => $s === 'sick'));
+                $excusedCount = count(array_filter($existing, fn ($s) => $s === 'excused'));
             @endphp
 
             @if (empty($existing))
@@ -45,7 +47,9 @@
                 <div class="alert alert-info">
                     Recorded {{ count($existing) }} of {{ $pupils->count() }} pupils —
                     <strong class="text-success">{{ $presentCount }} present</strong>,
-                    <strong class="text-danger">{{ $absentCount }} absent</strong>.
+                    <strong class="text-danger">{{ $absentCount }} absent</strong>,
+                    <strong class="text-warning">{{ $sickCount }} sick</strong>,
+                    <strong class="text-info">{{ $excusedCount }} with permission</strong>.
                 </div>
             @endif
 
@@ -55,7 +59,9 @@
                         <tr>
                             <th style="width: 50px;">#</th>
                             <th>Pupil</th>
-                            <th style="width: 140px;">Status</th>
+                            <th style="width: 170px;">Status</th>
+                            <th>Note</th>
+                            <th style="width: 100px;"></th>
                         </tr>
                     </thead>
                     <tbody>
@@ -70,13 +76,23 @@
                                     @endif
                                 </td>
                                 <td>
-                                    @if ($status === 'present')
-                                        <span class="badge badge-success">Present</span>
-                                    @elseif ($status === 'absent')
-                                        <span class="badge badge-danger">Absent</span>
+                                    @if ($status)
+                                        <span class="badge badge-{{ \App\Models\Attendance::badge($status) }}">
+                                            {{ \App\Models\Attendance::label($status) }}
+                                        </span>
                                     @else
                                         <span class="badge badge-secondary">Not recorded</span>
                                     @endif
+                                </td>
+                                <td>
+                                    <small class="text-muted">{{ $notes[$pupil->id] ?? '—' }}</small>
+                                </td>
+                                <td class="text-right">
+                                    <a href="{{ route('admin.attendance.pupil', ['pupil' => $pupil->id]) }}"
+                                       class="btn btn-sm btn-outline-primary"
+                                       title="Term attendance sheet">
+                                        <i class="fas fa-id-card"></i> Term
+                                    </a>
                                 </td>
                             </tr>
                         @endforeach

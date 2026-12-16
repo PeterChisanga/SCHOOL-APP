@@ -189,6 +189,13 @@ class ParentPaymentController extends Controller
         $parent   = session('current_parent');
         $children = Pupil::whereIn('id', $pupilIds)->orderBy('first_name')->get();
 
+        // Results are a fee-cleared privilege: a parent owing any balance gets
+        // a locked page and never a single mark is loaded or rendered.
+        $outstanding = $pupil->outstandingBalance();
+        if ($outstanding > 0) {
+            return response()->view('parents.results-locked', compact('pupil', 'children', 'outstanding', 'parent'), 403);
+        }
+
         $terms = $pupil->examResults->pluck('term')->unique();
 
         // Calculate position in class for each term
@@ -257,6 +264,7 @@ class ParentPaymentController extends Controller
         $payments = Payment::where('pupil_id', $pupilId)->get();
         $parent   = session('current_parent');
         $children = Pupil::whereIn('id', $pupilIds)->orderBy('first_name')->get();
+        $outstanding = round((float) $payments->sum('balance'), 2);
 
         $transactions = PaymentTransaction::whereIn('payment_id', $payments->pluck('id'))
             ->whereIn('status', self::PAID_STATUSES)
@@ -265,7 +273,7 @@ class ParentPaymentController extends Controller
             ->orderByDesc('id')
             ->get();
 
-        return view('parents.payments', compact('pupil', 'payments', 'parent', 'transactions', 'children'));
+        return view('parents.payments', compact('pupil', 'payments', 'parent', 'transactions', 'children', 'outstanding'));
     }
 
     // =========================================================================

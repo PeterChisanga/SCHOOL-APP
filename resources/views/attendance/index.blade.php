@@ -62,6 +62,8 @@
                                     <th>Date</th>
                                     <th class="text-center">Present</th>
                                     <th class="text-center">Absent</th>
+                                    <th class="text-center">Sick</th>
+                                    <th class="text-center">Permission</th>
                                     <th style="width: 120px;"></th>
                                 </tr>
                             </thead>
@@ -76,6 +78,12 @@
                                         </td>
                                         <td class="text-center align-middle text-danger">
                                             <strong>{{ $counts['absent'] }}</strong>
+                                        </td>
+                                        <td class="text-center align-middle text-warning">
+                                            <strong>{{ $counts['sick'] }}</strong>
+                                        </td>
+                                        <td class="text-center align-middle text-info">
+                                            <strong>{{ $counts['excused'] }}</strong>
                                         </td>
                                         <td class="text-right align-middle">
                                             <a href="{{ route('attendance.register', ['date' => $date]) }}"
