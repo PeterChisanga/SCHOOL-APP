@@ -3,9 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta http-equiv="X-UA-Compatible" content="IE=edge" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="icon" href="{{ asset('images/logo_school.png') }}" type="image/x-icon">
     <title>E-School Zambia Home</title>
+    @include('partials.pwa-head')
     <link rel="stylesheet" href="{{ asset('style.css') }}" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -54,5 +53,6 @@
         navLinks.style.right = "-200px";
       }
     </script>
+    @include('partials.pwa-runtime')
   </body>
 </html>

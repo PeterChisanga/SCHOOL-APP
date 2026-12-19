@@ -74,6 +74,30 @@ class Pupil extends Model
         return $this->hasMany(Payment::class);
     }
 
+    /**
+     * Total outstanding fees for this pupil across every term.
+     *
+     * `payments.balance` is maintained by PaymentController and the payment
+     * webhooks; a tiny epsilon absorbs float noise from those updates.
+     */
+    public function outstandingBalance(): float
+    {
+        // Net position across every term: credits (negative balances from
+        // over-payment) must offset what is still owed, otherwise a parent who
+        // has paid in full but overpaid one term stays locked out of results.
+        $raw = $this->payments()->sum('balance');
+
+        return max(0.0, round((float) $raw, 2));
+    }
+
+    /**
+     * Results are released to a parent only when nothing is owed.
+     */
+    public function hasClearedFees(): bool
+    {
+        return $this->outstandingBalance() <= 0.0;
+    }
+
     protected $casts = [
         'date_of_birth' => 'date',
         'admission_date' => 'date',

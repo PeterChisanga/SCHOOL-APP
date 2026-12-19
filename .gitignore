@@ -1,14 +1,33 @@
 /.phpunit.cache
+.phpunit.result.cache
 /node_modules
 /public/build
 /public/hot
 /public/storage
 /storage/*.key
 /vendor
+composer.phar
+
+# Environment files: only the example is shared. `.env.*` covers
+# .env.testing, .env.local, .env.staging, .env.backup, .env.production ...
 .env
-.env.backup
-.env.production
-.phpunit.result.cache
+.env.*
+!.env.example
+
+/database/*.sqlite
+/database/*.sqlite3
+
+# Local dumps and release artefacts must never enter the repo.
+*.sql
+*.sql.gz
+*.dump
+*.zip
+*.tar.gz
+*.apk
+*.aab
+*.jks
+*.keystore
+
 Homestead.json
 Homestead.yaml
 auth.json
@@ -18,4 +37,63 @@ yarn-error.log
 /.idea
 /.vscode
 launch.json
+
+# Handoff notes carry production hostnames and credentials advice.
 HANDOFF*.md
+
+# Local login notes / secrets — never commit.
+*CREDENTIALS*.md
+TEST-CREDENTIALS.md
+.env.testing
+
+/android-app/build
+/android-app/.gradle
+/android-app/app/build
+/android-app/local.properties
+/android-app/*.keystore
+/android-app/*.jks
+/android-app/keystore.properties
+/play-store-assets/
+
+# OS / editor noise
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+desktop.ini
+*.swp
+*.swo
+*~
+*.iml
+/.history
+
+# Local logs, pids, and temporary files
+*.log
+*.pid
+*.bak
+*.orig
+*.rej
+*.tmp
+/tmp/
+
+# Build/tooling caches
+/.php-cs-fixer.cache
+/.phpstan.cache
+/.phpunit.cache/
+/.sass-cache
+/node_modules/.cache
+
+# Stack traces, coverage, profiling
+*.stackdump
+/coverage
+*.prof
+
+# Android/Gradle extras
+/android-app/.cxx
+/android-app/.kotlin
+/android-app/app/release
+/android-app/build.gradle.bak
+*.hprof

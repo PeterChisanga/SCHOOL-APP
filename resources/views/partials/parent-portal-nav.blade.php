@@ -13,12 +13,28 @@
   </div>
 @endif
 <div class="pp-portal-nav">
+  @php
+    $resultsLocked = isset($outstanding)
+      ? ((float) $outstanding > 0)
+      : ((float) $pupil->outstandingBalance() > 0);
+  @endphp
   <a href="{{ route('parent.payments', $pupil->id) }}"
      class="pp-portal-link {{ request()->routeIs('parent.payments') ? 'active' : '' }}">
     <i class="fas fa-wallet"></i> Fees &amp; Payments
   </a>
   <a href="{{ route('parent.results', $pupil->id) }}"
-     class="pp-portal-link {{ request()->routeIs('parent.results') ? 'active' : '' }}">
+     class="pp-portal-link {{ request()->routeIs('parent.results') ? 'active' : '' }}"
+     @if($resultsLocked) title="Locked: results are released when the fee balance is zero" @endif>
     <i class="fas fa-chart-bar"></i> Results
+    @if($resultsLocked)
+      <i class="fas fa-lock" aria-label="Results locked until fees are cleared"></i>
+    @endif
   </a>
+  @if(session('otp_verified'))
+    <a href="{{ route('parent.logout') }}"
+       class="pp-portal-link"
+       title="Exit Parent Portal and clear offline data">
+      <i class="fas fa-sign-out-alt"></i> Exit
+    </a>
+  @endif
 </div>

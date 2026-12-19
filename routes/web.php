@@ -4,6 +4,8 @@ use Illuminate\Support\Facades\Route;
 
 use App\Http\Controllers\Admin\AdminAttendanceController;
 use App\Http\Controllers\AttendanceController;
+use App\Http\Controllers\TermDateController;
+use App\Http\Controllers\AppShellController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\SchoolController;
 use App\Http\Controllers\ExamController;
@@ -14,6 +16,7 @@ use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\ClassController;
 use App\Http\Controllers\SubjectController;
 use App\Http\Controllers\FeeStructureController;
+use App\Http\Controllers\TimetableController;
 use App\Http\Controllers\TeacherController;
 use App\Http\Controllers\SecretaryController;
 use App\Http\Controllers\IncomeController;
@@ -39,62 +42,72 @@ use App\Http\Controllers\Admin\PaymentDetailController;
 |
 */
 
-// routes/web.php
-Route::get('/parent/otp',         [ParentPaymentController::class, 'otpPage'])->name('parent.otp.page');
-Route::post('/parent/otp/verify', [ParentPaymentController::class, 'verifyOtp'])->name('parent.otp.verify');
-Route::post('/parent/otp/resend', [ParentPaymentController::class, 'resendOtp'])->name('parent.otp.resend');
+// ── Mobile App Entry, Offline Fallbacks & Privacy Policy (controller-backed for route:cache) ──
+Route::get('/app', [AppShellController::class, 'entry'])->name('app.entry');
+Route::get('/offline', [AppShellController::class, 'offline'])->name('offline.page');
+Route::get('/app/online-required', [AppShellController::class, 'onlineRequired'])->name('offline.online-required');
+Route::get('/privacy-policy', [AppShellController::class, 'privacyPolicy'])->name('privacy.policy');
+Route::get('/account-deletion', [AppShellController::class, 'accountDeletion'])->name('account.deletion');
 
-Route::get('/parent/payment/status', [ParentPaymentController::class, 'checkPaymentStatus'])->name('parent.payment.status');
-Route::get('/parent/payment/poll-status', [ParentPaymentController::class, 'pollStatus'])->name('parent.payment.poll');
+// ── Tier 1 Strictly-Online Parent Auth & Payment Routes (no-store) ───
+Route::middleware(['no.store'])->group(function () {
+    Route::get('/parent/otp',         [ParentPaymentController::class, 'otpPage'])->name('parent.otp.page');
+    Route::post('/parent/otp/verify', [ParentPaymentController::class, 'verifyOtp'])->name('parent.otp.verify');
+    Route::post('/parent/otp/resend', [ParentPaymentController::class, 'resendOtp'])->name('parent.otp.resend');
+    Route::get('/parent/logout',      [ParentPaymentController::class, 'logout'])->name('parent.logout');
 
+    Route::get('/parent/payment/status',       [ParentPaymentController::class, 'checkPaymentStatus'])->name('parent.payment.status');
+    Route::post('/parent/payment/get-status',  [ParentPaymentController::class, 'getPaymentStatus'])->name('parent.payment.check-status');
+    Route::get('/parent/payment/poll-status',  [ParentPaymentController::class, 'pollStatus'])->name('parent.payment.poll');
 
-// Add this near the Tumeny webhook line — outside any auth middleware
+    // Parent-facing: manual payment (bank transfer / reference / proof upload)
+    Route::get('/parent/payment/{paymentId}/manual',  [ParentPaymentController::class, 'showManualPaymentForm'])
+        ->name('parent.manual.payment.form');
+    Route::post('/parent/payment/{paymentId}/manual', [ParentPaymentController::class, 'submitManualPayment'])
+        ->name('parent.manual.payment.submit');
+    Route::get('/parent/payment/manual/submitted',    [ParentPaymentController::class, 'manualPaymentSubmitted'])
+        ->name('parent.manual.payment.submitted');
 
-
-//// manual payment verification routes for admin
-
-// --- Parent-facing: manual payment (bank transfer / reference / proof upload) ---
-Route::get('/parent/payment/{paymentId}/manual', [ParentPaymentController::class, 'showManualPaymentForm'])
-    ->name('parent.manual.payment.form');
- 
-Route::post('/parent/payment/{paymentId}/manual', [ParentPaymentController::class, 'submitManualPayment'])
-    ->name('parent.manual.payment.submit');
- 
-Route::get('/parent/payment/manual/submitted', [ParentPaymentController::class, 'manualPaymentSubmitted'])
-    ->name('parent.manual.payment.submitted');
- 
-// --- Admin: review pending manual payments ---
-// Wrap these in whatever admin auth middleware you already use, e.g. ->middleware(['auth', 'admin'])
-Route::prefix('admin/payment-verification')->name('admin.payment.verification.')->group(function () {
-    Route::get('/', [AdminPaymentVerificationController::class, 'index'])->name('index');
-    Route::post('/{transactionId}/approve', [AdminPaymentVerificationController::class, 'approve'])->name('approve');
-    Route::post('/{transactionId}/reject', [AdminPaymentVerificationController::class, 'reject'])->name('reject');
-});
- 
-// --- Admin: manage each school's payment details (bank / mobile money) ---
-Route::prefix('admin/schools/{schoolId}/payment-details')->name('admin.payment.details.')->group(function () {
-    Route::get('/', [PaymentDetailController::class, 'show'])->name('show');       // JSON fetch by school_id
-    Route::get('/edit', [PaymentDetailController::class, 'edit'])->name('edit');   // form
-    Route::post('/', [PaymentDetailController::class, 'upsert'])->name('upsert');  // create or update
+    // Parent search & live payment pages (strictly online)
+    Route::get('/parent/search',               [ParentPaymentController::class, 'searchPage'])->name('parent.search.page');
+    Route::post('/parent/search',              [ParentPaymentController::class, 'searchParent'])->name('parent.search');
+    Route::get('/parent/payments/{pupilId}',   [ParentPaymentController::class, 'showPayments'])->name('parent.payments');
+    Route::post('/parent/pay/{paymentId}',     [ParentPaymentController::class, 'processPayment'])->name('parent.pay');
+    Route::get('/parent/payment/success',      [ParentPaymentController::class, 'paymentSuccess'])->name('parent.payment.success');
+    Route::get('/parent/receipt/{reference}',  [ParentPaymentController::class, 'downloadReceipt'])->name('parent.receipt.download');
+    Route::get('/payment',                     [ParentPaymentController::class, 'searchPage'])->name('payment.search');
 });
 
+// ── Admin: review pending manual payments (auth + admin + no-store) ──
+Route::middleware(['auth', 'admin', 'no.store'])
+    ->prefix('admin/payment-verification')
+    ->name('admin.payment.verification.')
+    ->group(function () {
+        Route::get('/', [AdminPaymentVerificationController::class, 'index'])->name('index');
+        Route::post('/{transactionId}/approve', [AdminPaymentVerificationController::class, 'approve'])->name('approve');
+        Route::post('/{transactionId}/reject', [AdminPaymentVerificationController::class, 'reject'])->name('reject');
+    });
 
-// Parent Payment Routes
-Route::get('/parent/search', [ParentPaymentController::class, 'searchPage'])->name('parent.search.page');
-Route::post('/parent/search', [ParentPaymentController::class, 'searchParent'])->name('parent.search');
-Route::get('/parent/payments/{pupilId}', [ParentPaymentController::class, 'showPayments'])->name('parent.payments');
-Route::get('/parent/results/{pupilId}', [ParentPaymentController::class, 'showResults'])->name('parent.results');
-// This route is for downloading results as PDF, it will be used in the results page for parents
-Route::get('/examResults/exportPdf/{pupil}/{term}', [ExamController::class, 'exportPdf'])->name('examResults.exportPdf');
-Route::post('/parent/pay/{paymentId}', [ParentPaymentController::class, 'processPayment'])->name('parent.pay');
-Route::get('/parent/payment/success', [ParentPaymentController::class, 'paymentSuccess'])->name('parent.payment.success');
-Route::get('/parent/receipt/{reference}', [ParentPaymentController::class, 'downloadReceipt'])->name('parent.receipt.download');
+// ── Admin: manage school payment details (auth + admin + no-store) ───
+Route::middleware(['auth', 'admin', 'no.store'])
+    ->prefix('admin/schools/{schoolId}/payment-details')
+    ->name('admin.payment.details.')
+    ->group(function () {
+        Route::get('/', [PaymentDetailController::class, 'show'])->name('show');       // JSON fetch by school_id
+        Route::get('/edit', [PaymentDetailController::class, 'edit'])->name('edit');   // form
+        Route::post('/', [PaymentDetailController::class, 'upsert'])->name('upsert');  // create or update
+    });
+
+// Tier 2 offline-readable parent results & authorized PDF export.
+// Results are fee-gated, so these responses must never be cached and
+// re-served to another parent on a shared device.
+Route::middleware('no.store')->group(function () {
+    Route::get('/parent/results/{pupilId}', [ParentPaymentController::class, 'showResults'])->name('parent.results');
+    Route::get('/examResults/exportPdf/{pupil}/{term}', [ExamController::class, 'exportPdf'])->name('examResults.exportPdf');
+});
+
+// Public payment provider webhook (signature verified in controller)
 Route::post('/tumeny/webhook', [ParentPaymentController::class, 'tumenyWebhook'])->name('tumeny.webhook');
-
-// Route::get('/parent/payment/payment-status', [ParentPaymentController::class, 'checkPaymentStatus'])->name('parent.payment.status');
-// Route::post('/parent/payment/check-status', [ParentPaymentController::class, 'getPaymentStatus'])->name('parent.payment.check-status');
-Route::get('/parent/payment/status', [ParentPaymentController::class, 'checkPaymentStatus'])->name('parent.payment.status');
-Route::post('/parent/payment/get-status', [ParentPaymentController::class, 'getPaymentStatus'])->name('parent.payment.check-status');
 
 Route::get('/', function () {
     return view('welcome');
@@ -109,19 +122,15 @@ Route::get('/products', function () {
     return view('course');
 });
 
-//Route::get('/payment', [ParentPaymentController::class, 'searchPage'])->name('payment.search');
-Route::get('/payment', [ParentPaymentController::class, 'searchPage'])->name('payment.search');
-
-
-// User routes
-Route::get('/users/create', [UserController::class, 'create'])->name('users.create');
-// Route::get('/users', [UserController::class, 'index'])->name('users.index');
-Route::post('/users', [UserController::class, 'store'])->name('users.store');
-Route::get('/login', function () {
-    return view('users.login');
-})->name('users.login');
-
-Route::post('/login', [UserController::class, 'login'])->name('login');
+// User auth routes (Tier 1 strictly online / no-store)
+Route::middleware(['no.store'])->group(function () {
+    Route::get('/users/create', [UserController::class, 'create'])->name('users.create');
+    Route::post('/users', [UserController::class, 'store'])->name('users.store');
+    Route::get('/login', function () {
+        return view('users.login');
+    })->name('users.login');
+    Route::post('/login', [UserController::class, 'login'])->name('login');
+});
 
 Route::middleware(['auth'])->group(function () {
     Route::get('/dashboard', function () {
@@ -135,9 +144,9 @@ Route::middleware(['auth'])->group(function () {
 
         return redirect($dashboardPath);
     })->name('dashboard');
-    Route::get('/users/show', [UserController::class, 'show'])->name('users.show');
-    Route::post('/change-password', [UserController::class, 'changePassword'])->name('change-password');
-    Route::get('/logout', [UserController::class, 'logout'])->name('logout');
+    Route::get('/users/show', [UserController::class, 'show'])->middleware('no.store')->name('users.show');
+    Route::post('/change-password', [UserController::class, 'changePassword'])->middleware('no.store')->name('change-password');
+    Route::get('/logout', [UserController::class, 'logout'])->middleware('no.store')->name('logout');
 
     Route::resource('pupils', PupilController::class);
 
@@ -158,7 +167,24 @@ Route::middleware(['auth'])->group(function () {
 
     Route::resource('subjects', SubjectController::class);
     Route::resource('classes', ClassController::class);
-    Route::resource('fees', FeeStructureController::class)->except(['show']);
+    Route::resource('fees', FeeStructureController::class)->except(['show'])->middleware('no.store');
+
+    // Timetable: one weekly template per term. Teacher routes come first so
+    // they are not swallowed by the {class} binding below.
+    Route::get('timetable', [TimetableController::class, 'index'])->name('timetable.index');
+    Route::get('timetable/mine', [TimetableController::class, 'mine'])->name('timetable.mine');
+    Route::get('timetable/print', [TimetableController::class, 'printView'])->name('timetable.print');
+    Route::get('timetable/pdf', [TimetableController::class, 'pdf'])->name('timetable.pdf');
+    Route::post('timetable/generate', [TimetableController::class, 'generate'])->name('timetable.generate');
+    Route::post('timetable/settings', [TimetableController::class, 'settings'])->name('timetable.settings');
+    Route::post('timetable/publish', [TimetableController::class, 'publish'])->name('timetable.publish');
+    Route::post('timetable/clear', [TimetableController::class, 'clear'])->name('timetable.clear');
+    Route::get('timetable/classes', [TimetableController::class, 'classes'])->name('timetable.classes');
+    Route::get('timetable/class/{class}/view', [TimetableController::class, 'classView'])->name('timetable.class.view');
+    Route::get('timetable/class/{class}/print', [TimetableController::class, 'classPrint'])->name('timetable.class.print');
+    Route::get('timetable/class/{class}/pdf', [TimetableController::class, 'classPdf'])->name('timetable.class.pdf');
+    Route::get('timetable/class/{class}', [TimetableController::class, 'grid'])->name('timetable.grid');
+    Route::put('timetable/class/{class}', [TimetableController::class, 'save'])->name('timetable.save');
     Route::get('classes/exportPdf/{class}', [ClassController::class, 'exportPdf'])->name('classes.exportPdf');
     Route::resource('schools', SchoolController::class);
 });
@@ -175,82 +201,87 @@ Route::group(['middleware' => 'admin'], function() {
     Route::delete('teachers/{teacher}', [TeacherController::class, 'destroy'])->name('teachers.destroy');
 
     Route::resource('secretaries', SecretaryController::class);
-    Route::resource('expenses', ExpenseController::class);
-    // Expense report routes
-    Route::post('expenses/export-report',       [ExpenseController::class, 'exportReport'])->name('expenses.exportReport');
-    Route::post('expenses/export-report/excel', [ExpenseController::class, 'exportReportExcel'])->name('expenses.exportReport.excel');
-    Route::post('expenses/export-report/word',  [ExpenseController::class, 'exportReportWord'])->name('expenses.exportReport.word');
 
-    Route::prefix('payments')->name('payments.')->group(function() {
-        Route::get('/select-pupil', [PaymentController::class, 'selectPupil'])->name('select-pupil');
-        Route::get('/create/{pupil}', [PaymentController::class, 'create'])->name('create');
-        Route::get('/', [PaymentController::class, 'index'])->name('index');
-        Route::post('/', [PaymentController::class, 'store'])->name('store');
-        Route::get('/{payment}', [PaymentController::class, 'show'])->name('show');
-        Route::get('/pay-balance/{payment}', [PaymentController::class, 'createPayBalance'])->name('create-pay-balance');
-        Route::post('/pay-balance/{payment}', [PaymentController::class, 'payBalance'])->name('pay-balance');
-        Route::get('/export-pdf/{payment}', [PaymentController::class, 'exportPdf'])->name('export-pdf');
-        Route::post('/send-balance-sms', [PaymentController::class, 'sendBalanceSms'])->name('send-balance-sms');
+    Route::middleware(['no.store'])->group(function () {
+        Route::resource('expenses', ExpenseController::class);
+        // Expense report routes
+        Route::post('expenses/export-report',       [ExpenseController::class, 'exportReport'])->name('expenses.exportReport');
+        Route::post('expenses/export-report/excel', [ExpenseController::class, 'exportReportExcel'])->name('expenses.exportReport.excel');
+        Route::post('expenses/export-report/word',  [ExpenseController::class, 'exportReportWord'])->name('expenses.exportReport.word');
+
+        Route::prefix('payments')->name('payments.')->group(function() {
+            Route::get('/select-pupil', [PaymentController::class, 'selectPupil'])->name('select-pupil');
+            Route::get('/create/{pupil}', [PaymentController::class, 'create'])->name('create');
+            Route::get('/', [PaymentController::class, 'index'])->name('index');
+            Route::post('/', [PaymentController::class, 'store'])->name('store');
+            Route::get('/{payment}', [PaymentController::class, 'show'])->name('show');
+            Route::get('/pay-balance/{payment}', [PaymentController::class, 'createPayBalance'])->name('create-pay-balance');
+            Route::post('/pay-balance/{payment}', [PaymentController::class, 'payBalance'])->name('pay-balance');
+            Route::get('/export-pdf/{payment}', [PaymentController::class, 'exportPdf'])->name('export-pdf');
+            Route::post('/send-balance-sms', [PaymentController::class, 'sendBalanceSms'])->name('send-balance-sms');
+        });
+
+        Route::prefix('incomes')->name('incomes.')->group(function() {
+            Route::get('/', [IncomeController::class, 'index'])->name('index');
+            Route::get('/create', [IncomeController::class, 'create'])->name('create');
+            Route::post('/', [IncomeController::class, 'store'])->name('store');
+            Route::get('/{income}/edit', [IncomeController::class, 'edit'])->name('edit');
+            Route::put('/{income}', [IncomeController::class, 'update'])->name('update');
+            Route::delete('/{income}', [IncomeController::class, 'destroy'])->name('destroy');
+
+            // Income report routes
+            Route::get('/report', [IncomeController::class, 'report'])->name('report');
+            Route::get('/report/excel', [IncomeController::class, 'reportExcel'])->name('report.excel');
+            Route::get('/report/word',  [IncomeController::class, 'reportWord'])->name('report.word');
+        });
+
+        Route::get('incomes/financial-report', [IncomeController::class, 'financialReport'])->name('financial.report');
+        Route::get('incomes/financial-report/excel', [IncomeController::class, 'financialReportExcel'])->name('financial.report.excel');
+        Route::get('incomes/financial-report/word',  [IncomeController::class, 'financialReportWord'])->name('financial.report.word');
     });
-
-    Route::prefix('incomes')->name('incomes.')->group(function() {
-        Route::get('/', [IncomeController::class, 'index'])->name('index');
-        Route::get('/create', [IncomeController::class, 'create'])->name('create');
-        Route::post('/', [IncomeController::class, 'store'])->name('store');
-        Route::get('/{income}/edit', [IncomeController::class, 'edit'])->name('edit');
-        Route::put('/{income}', [IncomeController::class, 'update'])->name('update');
-        Route::delete('/{income}', [IncomeController::class, 'destroy'])->name('destroy');
-        
-        // Income report routes
-        Route::get('/report', [IncomeController::class, 'report'])->name('report');
-        Route::get('/report/excel', [IncomeController::class, 'reportExcel'])->name('report.excel');
-        Route::get('/report/word',  [IncomeController::class, 'reportWord'])->name('report.word');
-    });
-
-    Route::get('incomes/financial-report', [IncomeController::class, 'financialReport'])->name('financial.report');
-    Route::get('incomes/financial-report/excel', [IncomeController::class, 'financialReportExcel'])->name('financial.report.excel');
-    Route::get('incomes/financial-report/word',  [IncomeController::class, 'financialReportWord'])->name('financial.report.word');
 });
 
 
 Route::group(['middleware' => 'secretary'], function() {
     Route::get('/secretary/dashboard', [UserController::class, 'secretaryDashboard'])->name('secretary.dashboard');
 
-    Route::prefix('payments')->name('payments.')->group(function() {
-        Route::get('/select-pupil', [PaymentController::class, 'selectPupil'])->name('select-pupil');
-        Route::get('/create/{pupil}', [PaymentController::class, 'create'])->name('create');
-        Route::get('/', [PaymentController::class, 'index'])->name('index');
-        Route::post('/', [PaymentController::class, 'store'])->name('store');
-        Route::get('/{payment}', [PaymentController::class, 'show'])->name('show');
-        Route::get('/pay-balance/{payment}', [PaymentController::class, 'createPayBalance'])->name('create-pay-balance');
-        Route::post('/pay-balance/{payment}', [PaymentController::class, 'payBalance'])->name('pay-balance');
-        Route::get('/export-pdf/{payment}', [PaymentController::class, 'exportPdf'])->name('export-pdf');
-        Route::post('/send-balance-sms', [PaymentController::class, 'sendBalanceSms'])->name('send-balance-sms');
+    Route::middleware(['no.store'])->group(function () {
+        Route::prefix('payments')->name('payments.')->group(function() {
+            Route::get('/select-pupil', [PaymentController::class, 'selectPupil'])->name('select-pupil');
+            Route::get('/create/{pupil}', [PaymentController::class, 'create'])->name('create');
+            Route::get('/', [PaymentController::class, 'index'])->name('index');
+            Route::post('/', [PaymentController::class, 'store'])->name('store');
+            Route::get('/{payment}', [PaymentController::class, 'show'])->name('show');
+            Route::get('/pay-balance/{payment}', [PaymentController::class, 'createPayBalance'])->name('create-pay-balance');
+            Route::post('/pay-balance/{payment}', [PaymentController::class, 'payBalance'])->name('pay-balance');
+            Route::get('/export-pdf/{payment}', [PaymentController::class, 'exportPdf'])->name('export-pdf');
+            Route::post('/send-balance-sms', [PaymentController::class, 'sendBalanceSms'])->name('send-balance-sms');
+        });
+
+        Route::resource('expenses', ExpenseController::class);
+        // Expense report routes
+        Route::post('expenses/export-report',       [ExpenseController::class, 'exportReport'])->name('expenses.exportReport');
+        Route::post('expenses/export-report/excel', [ExpenseController::class, 'exportReportExcel'])->name('expenses.exportReport.excel');
+        Route::post('expenses/export-report/word',  [ExpenseController::class, 'exportReportWord'])->name('expenses.exportReport.word');
+
+        Route::prefix('incomes')->name('incomes.')->group(function() {
+            Route::get('/', [IncomeController::class, 'index'])->name('index');
+            Route::get('/create', [IncomeController::class, 'create'])->name('create');
+            Route::post('/', [IncomeController::class, 'store'])->name('store');
+            Route::get('/{income}/edit', [IncomeController::class, 'edit'])->name('edit');
+            Route::put('/{income}', [IncomeController::class, 'update'])->name('update');
+            Route::delete('/{income}', [IncomeController::class, 'destroy'])->name('destroy');
+
+            // Income report routes
+            Route::get('/report', [IncomeController::class, 'report'])->name('report');
+            Route::get('/report/excel', [IncomeController::class, 'reportExcel'])->name('report.excel');
+            Route::get('/report/word',  [IncomeController::class, 'reportWord'])->name('report.word');
+        });
+
+        Route::get('incomes/financial-report', [IncomeController::class, 'financialReport'])->name('financial.report');
+        Route::get('incomes/financial-report/excel', [IncomeController::class, 'financialReportExcel'])->name('financial.report.excel');
+        Route::get('incomes/financial-report/word',  [IncomeController::class, 'financialReportWord'])->name('financial.report.word');
     });
-
-    Route::resource('expenses', ExpenseController::class);
-    // Expense report routes
-    Route::post('expenses/export-report',       [ExpenseController::class, 'exportReport'])->name('expenses.exportReport');
-    Route::post('expenses/export-report/excel', [ExpenseController::class, 'exportReportExcel'])->name('expenses.exportReport.excel');
-    Route::post('expenses/export-report/word',  [ExpenseController::class, 'exportReportWord'])->name('expenses.exportReport.word');
-
-    Route::prefix('incomes')->name('incomes.')->group(function() {
-        Route::get('/', [IncomeController::class, 'index'])->name('index');
-        Route::get('/create', [IncomeController::class, 'create'])->name('create');
-        Route::post('/', [IncomeController::class, 'store'])->name('store');
-        Route::get('/{income}/edit', [IncomeController::class, 'edit'])->name('edit');
-        Route::put('/{income}', [IncomeController::class, 'update'])->name('update');
-        Route::delete('/{income}', [IncomeController::class, 'destroy'])->name('destroy');
-
-        // Income report routes
-        Route::get('/report', [IncomeController::class, 'report'])->name('report');
-        Route::get('/report/excel', [IncomeController::class, 'reportExcel'])->name('report.excel');
-        Route::get('/report/word',  [IncomeController::class, 'reportWord'])->name('report.word');
-    });
-
-    Route::get('incomes/financial-report', [IncomeController::class, 'financialReport'])->name('financial.report');
-    Route::get('incomes/financial-report/excel', [IncomeController::class, 'financialReportExcel'])->name('financial.report.excel');
-    Route::get('incomes/financial-report/word',  [IncomeController::class, 'financialReportWord'])->name('financial.report.word');
 });
 
 Route::group(['middleware' => 'teacher'], function() {
@@ -264,6 +295,8 @@ Route::group(['middleware' => 'teacher'], function() {
         Route::get('stats', [AttendanceController::class, 'summary'])->name('stats');
         Route::get('days', [AttendanceController::class, 'days'])->name('days');
         Route::get('pdf', [AttendanceController::class, 'pdf'])->name('pdf');
+        Route::get('pupil/{pupil}', [AttendanceController::class, 'pupilSheet'])->name('pupil');
+        Route::get('pupil/{pupil}/pdf', [AttendanceController::class, 'pupilSheetPdf'])->name('pupil.pdf');
     });
 });
 
@@ -273,7 +306,13 @@ Route::group(['middleware' => 'admin'], function () {
         Route::get('/', [AdminAttendanceController::class, 'index'])->name('index');
         Route::get('classes/{class}', [AdminAttendanceController::class, 'show'])->name('show');
         Route::get('classes/{class}/pdf', [AdminAttendanceController::class, 'pdf'])->name('pdf');
+        Route::get('pupil/{pupil}', [AdminAttendanceController::class, 'pupilSheet'])->name('pupil');
+        Route::get('pupil/{pupil}/pdf', [AdminAttendanceController::class, 'pupilSheetPdf'])->name('pupil.pdf');
     });
+
+    // Term date ranges (drive per-pupil attendance sheets)
+    Route::get('settings/term-dates', [TermDateController::class, 'index'])->name('term-dates.index');
+    Route::put('settings/term-dates', [TermDateController::class, 'update'])->name('term-dates.update');
 });
 
 Route::group(['middleware' => 'parent'], function() {
@@ -325,30 +364,32 @@ Route::middleware(['auth', 'premium'])->group(function () {
 
 Route::get('/subscription/upgrade', function () {
     return view('subscription.upgrade');
-})->name('subscription.upgrade');
+})->middleware('no.store')->name('subscription.upgrade');
 
 
-Route::middleware(['auth'])->group(function () {
+Route::middleware(['auth', 'no.store'])->group(function () {
     Route::post('/results/send-sms', [ResultsController::class, 'sendResults'])->name('results.sendSms');
 });
 
-Route::get('/debug-sms', function () {
-    try {
-        $sms    = new \App\Services\AfricasTalkingService();
-        $result = $sms->sendSms('+260973228432', 'Test OTP: 123456'); // ← your real number
+// Local-only SMS diagnostic route (never exposed in production or to unauthenticated users)
+if (app()->environment('local')) {
+    Route::middleware(['auth', 'admin', 'no.store'])->get('/debug-sms', function () {
+        try {
+            $sms    = new \App\Services\AfricasTalkingService();
+            $result = $sms->sendSms('+260973228432', 'Test OTP: 123456');
 
-        return response()->json([
-            'success' => true,
-            'result'  => $result,
-        ]);
-    } catch (\Exception $e) {
-        return response()->json([
-            'success' => false,
-            'error'   => $e->getMessage(),
-            'trace'   => $e->getTraceAsString(),
-        ]);
-    }
-});
+            return response()->json([
+                'success' => true,
+                'result'  => $result,
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'error'   => $e->getMessage(),
+            ], 500);
+        }
+    });
+}
 
 // Lenco webhook (outside auth + CSRF exempt) — handled by ParentPaymentController::paymentWebhook,
 // which verifies the signature and credits the payment balance via applyToBalance.

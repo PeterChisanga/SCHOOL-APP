@@ -62,7 +62,7 @@
                 </div>
                 @php
                     $totalPresent = $stats->sum('present');
-                    $totalAbsent = $stats->sum('absent');
+                    $totalAbsent = $stats->sum('absent') + $stats->sum('sick') + $stats->sum('excused');
                     $avg = ($totalPresent + $totalAbsent) > 0
                         ? round($totalPresent / ($totalPresent + $totalAbsent) * 100)
                         : null;
@@ -103,8 +103,11 @@
                                         <th>Pupil</th>
                                         <th class="text-center">Present</th>
                                         <th class="text-center">Absent</th>
+                                        <th class="text-center">Sick</th>
+                                        <th class="text-center">Permission</th>
                                         <th class="text-center">Recorded</th>
                                         <th style="width: 220px;">Attendance rate</th>
+                                        <th style="width: 90px;">Sheet</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -113,6 +116,8 @@
                                             $row = $stats->get($pupil->id);
                                             $present = $row->present ?? 0;
                                             $absent = $row->absent ?? 0;
+                                            $sick = $row->sick ?? 0;
+                                            $excused = $row->excused ?? 0;
                                             $total = $row->total ?? 0;
                                             $pct = $total > 0 ? round($present / $total * 100) : null;
                                             $bar = $pct !== null
@@ -129,6 +134,8 @@
                                             </td>
                                             <td class="text-center text-success"><strong>{{ $present }}</strong></td>
                                             <td class="text-center text-danger"><strong>{{ $absent }}</strong></td>
+                                            <td class="text-center text-warning"><strong>{{ $sick }}</strong></td>
+                                            <td class="text-center text-info"><strong>{{ $excused }}</strong></td>
                                             <td class="text-center">{{ $total }}</td>
                                             <td>
                                                 @if ($pct !== null)
@@ -139,6 +146,13 @@
                                                 @else
                                                     <small class="text-muted">No records in this period</small>
                                                 @endif
+                                            </td>
+                                            <td class="text-center align-middle">
+                                                <a href="{{ route('attendance.pupil', ['pupil' => $pupil->id]) }}"
+                                                   class="btn btn-sm btn-outline-primary"
+                                                   title="Full attendance sheet for a term">
+                                                    <i class="fas fa-id-card"></i> Term
+                                                </a>
                                             </td>
                                         </tr>
                                     @endforeach

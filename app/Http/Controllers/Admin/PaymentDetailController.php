@@ -9,12 +9,22 @@ use Illuminate\Http\Request;
 
 class PaymentDetailController extends Controller
 {
+    private function assertOwnsSchool($schoolId): void
+    {
+        $user = auth()->user();
+        if ($user && $user->school_id && (int) $user->school_id !== (int) $schoolId) {
+            abort(403, 'Unauthorized access to another school\'s payment details.');
+        }
+    }
+
     /**
      * Fetch payment details for a given school.
      * GET /admin/schools/{schoolId}/payment-details
      */
     public function show($schoolId)
     {
+        $this->assertOwnsSchool($schoolId);
+
         $school        = School::findOrFail($schoolId);
         $paymentDetail = PaymentDetail::where('school_id', $schoolId)->first();
 
@@ -30,6 +40,8 @@ class PaymentDetailController extends Controller
      */
     public function edit($schoolId)
     {
+        $this->assertOwnsSchool($schoolId);
+
         $school        = School::findOrFail($schoolId);
         $paymentDetail = PaymentDetail::where('school_id', $schoolId)->first();
 
@@ -42,6 +54,8 @@ class PaymentDetailController extends Controller
      */
     public function upsert(Request $request, $schoolId)
     {
+        $this->assertOwnsSchool($schoolId);
+
         $school = School::findOrFail($schoolId);
 
         $validated = $request->validate([
