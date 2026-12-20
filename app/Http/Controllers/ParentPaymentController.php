@@ -353,6 +353,8 @@ class ParentPaymentController extends Controller
             $transaction = PaymentTransaction::create([
                 'payment_id'      => $payment->id,
                 'amount'          => $amountEntered,
+                // Kept by the platform; shown in the platform's Lenco payouts.
+                'service_charge'  => $serviceCharge,
                 'mode_of_payment' => 'Mobile Money',
                 'payment_method'  => 'mobile_money',
                 'status'          => 'pending',
@@ -581,8 +583,7 @@ class ParentPaymentController extends Controller
         }
 
         try {
-            $payment = Payment::with('pupil.school')->findOrFail($paymentId);
-            $school  = $payment->pupil->school ?? null;
+            $payment = Payment::findOrFail($paymentId);
 
             $validated = $request->validate([
                 'amount_to_pay'    => 'required|numeric|min:0.01|max:' . $payment->balance,
@@ -607,7 +608,6 @@ class ParentPaymentController extends Controller
 
             $transaction = PaymentTransaction::create([
                 'payment_id'            => $payment->id,
-                'school_id'             => $school->id ?? null,
                 'amount'                => floatval($validated['amount_to_pay']),
                 'mode_of_payment'       => 'Manual - Bank/Mobile Transfer',
                 'payment_method'        => 'manual',

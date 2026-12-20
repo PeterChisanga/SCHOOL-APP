@@ -43,7 +43,10 @@ class UserController extends Controller
                 'email' => $request->email,
                 'password' => Hash::make($request->password),
                 'phone_number' => $request->phone_number,
-                'user_type' => $request->user_type,
+                // Public sign-up only ever creates a school owner (tenant admin).
+                // Never take the role from the request: other roles are created
+                // by a school's own admin, and platform admins only via artisan.
+                'user_type' => 'admin',
             ]);
 
             return redirect('/login')->with('success', 'Account created successfully.');
@@ -70,6 +73,12 @@ class UserController extends Controller
 
             if (Auth::attempt($credentials)) {
                 $user = Auth::user();
+
+                // Platform admins have no school: send them to the platform
+                // area before the "no school yet, create one" redirect below.
+                if ($user->isSuperAdmin()) {
+                    return redirect()->route('platform.dashboard');
+                }
 
                 if ($user->school_id !== null) {
                     if ($user->user_type == 'admin') {

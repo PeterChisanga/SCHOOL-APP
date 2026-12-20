@@ -22,6 +22,16 @@ class User extends Authenticatable
         'password',
     ];
 
+    // is_super_admin is deliberately NOT fillable: it can't be set from a form.
+    protected $casts = [
+        'is_super_admin' => 'boolean',
+    ];
+
+    /** Platform admin: sees every school, belongs to none. */
+    public function isSuperAdmin(): bool {
+        return (bool) $this->is_super_admin;
+    }
+
     public function school() {
         return $this->belongsTo(School::class);
     }
