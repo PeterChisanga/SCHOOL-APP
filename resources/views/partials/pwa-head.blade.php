@@ -8,4 +8,4 @@
 <link rel="manifest" href="{{ asset('manifest.json') }}">
 <link rel="icon" type="image/png" sizes="192x192" href="{{ asset('icons/icon-192.png') }}">
 <link rel="apple-touch-icon" href="{{ asset('icons/icon-192.png') }}">
-<link rel="stylesheet" href="{{ asset('css/mobile-app.css') }}">
+<link rel="stylesheet" href="{{ asset('css/mobile-app.css') }}?v={{ filemtime(public_path('css/mobile-app.css')) }}">
