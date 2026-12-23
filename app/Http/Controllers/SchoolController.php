@@ -12,6 +12,23 @@ use Exception;
 
 class SchoolController extends Controller
 {
+    /** Fields a school's own admin may set on their school's profile. */
+    private const PROFILE_FIELDS = ['name', 'address', 'email', 'motto', 'phone'];
+
+    /**
+     * Tenant guard: only the logged-in school's own admin may change it.
+     * Answers 404 for any other school so other tenants' IDs aren't revealed.
+     */
+    private function authorizeOwnSchool(School $school): void
+    {
+        $user = Auth::user();
+
+        abort_unless(
+            $user->user_type === 'admin' && (int) $user->school_id === (int) $school->id,
+            404
+        );
+    }
+
     public function create() {
         try {
             return view('schools.create');
@@ -21,6 +38,13 @@ class SchoolController extends Controller
     }
 
     public function store(Request $request) {
+        // A user can only open a new school (tenant) while they don't belong
+        // to one yet; platform admins never belong to a school. Checked before
+        // the try below, whose catch-all would swallow the 403.
+        if (Auth::user()->school_id !== null || Auth::user()->isSuperAdmin()) {
+            abort(403);
+        }
+
         try {
             $this->validate($request, [
                 'name' => 'required|string|max:255',
@@ -29,7 +53,9 @@ class SchoolController extends Controller
 
             $userId = Auth::id();
 
-            $schoolData = $request->all();
+            // Only profile fields: billing fields (is_premium,
+            // subscription_expires_at) are set by the platform, never by a school.
+            $schoolData = $request->only(self::PROFILE_FIELDS);
             $schoolData['owner_id'] = $userId;
 
             $school = School::create($schoolData);
@@ -70,6 +96,8 @@ class SchoolController extends Controller
     }
 
     public function edit(School $school) {
+        $this->authorizeOwnSchool($school);
+
         try {
             return view('schools.edit', compact('school'));
         } catch (Exception $e) {
@@ -109,6 +137,8 @@ class SchoolController extends Controller
     // }
 
     public function update(Request $request, School $school) {
+        $this->authorizeOwnSchool($school);
+
         try {
             $this->validate($request, [
                 'name' => 'required|string|max:255',
@@ -134,7 +164,7 @@ class SchoolController extends Controller
                 $school->photo = $photoPath;
             }
 
-            $school->update($request->except('photo'));
+            $school->update($request->only(self::PROFILE_FIELDS));
 
             return redirect()->route('schools.show', $school->id)
                 ->with('success', 'School updated successfully!');
@@ -144,15 +174,6 @@ class SchoolController extends Controller
         }
     }
 
-    public function destroy(School $school) {
-        try {
-            $school->delete();
-
-            return redirect()->route('schools.index')
-                ->with('success', 'School deleted successfully!');
-        } catch (Exception $e) {
-            \Log::error('Error deleting school: ' . $e->getMessage());
-            return redirect()->back()->with('error', 'Failed to delete school.');
-        }
-    }
+    // No destroy(): deleting a school removes a whole tenant (its users cascade
+    // with it), so it is a platform action, not something a school can do.
 }

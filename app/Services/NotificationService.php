@@ -5,6 +5,8 @@ namespace App\Services;
 use Illuminate\Support\Facades\Mail;
 use App\Mail\SchoolWelcome;
 use App\Mail\SchoolRegistered;
+use App\Models\School;
+use App\Models\SchoolPayout;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -89,6 +91,50 @@ class NotificationService
             );
         } catch (\Throwable $e) {
             Log::error("Failed to send payment-received alert to {$to}: " . get_class($e) . ': ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * Tell a school the platform has sent it the fees parents paid online
+     * (Lenco). Goes to the school owner, or the school's own email if the
+     * owner has none.
+     */
+    public function notifySchoolOfPayout(School $school, SchoolPayout $payout)
+    {
+        $to = optional($school->owner)->email ?: $school->email;
+
+        if (!$to) {
+            Log::info("Payout {$payout->id}: school {$school->id} has no email, payout notice not sent.");
+            return;
+        }
+
+        $count = $payout->transactions()->count();
+        $lines = [
+            "Hello {$school->name},",
+            '',
+            'E-School has sent you the school fees parents paid online (mobile money through Lenco).',
+            '',
+            'Amount sent: K' . number_format($payout->amount, 2),
+            'Parent payments covered: ' . $count . ' (K' . number_format($payout->gross_amount, 2) . ')',
+        ];
+
+        if ($payout->deduction > 0) {
+            $lines[] = 'Deducted: K' . number_format($payout->deduction, 2)
+                . ($payout->deduction_reason ? " ({$payout->deduction_reason})" : '');
+        }
+
+        $lines[] = 'Sent by: ' . $payout->method_label . ' on ' . $payout->paid_at->format('d M Y');
+        $lines[] = 'Reference: ' . ($payout->reference ?: '—');
+        $lines[] = '';
+        $lines[] = 'Log in to E-School and open "Online payments" to see each payment.';
+
+        try {
+            Mail::raw(implode("\n", $lines), function ($message) use ($to, $school, $payout) {
+                $message->to($to)
+                        ->subject('E-School payout: K' . number_format($payout->amount, 2) . " sent to {$school->name}");
+            });
+        } catch (\Throwable $e) {
+            Log::error("Failed to send payout notice for payout {$payout->id} to {$to}: " . get_class($e) . ': ' . $e->getMessage());
         }
     }
 }

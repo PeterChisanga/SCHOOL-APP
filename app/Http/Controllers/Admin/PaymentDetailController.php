@@ -6,15 +6,19 @@ use App\Http\Controllers\Controller;
 use App\Models\PaymentDetail;
 use App\Models\School;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 class PaymentDetailController extends Controller
 {
-    private function assertOwnsSchool($schoolId): void
+    /**
+     * Tenant guard: a school admin may only read or change their own school's
+     * payment details. Any other school ID answers 404.
+     */
+    private function ownSchool($schoolId): School
     {
-        $user = auth()->user();
-        if ($user && $user->school_id && (int) $user->school_id !== (int) $schoolId) {
-            abort(403, 'Unauthorized access to another school\'s payment details.');
-        }
+        abort_unless((int) $schoolId === (int) Auth::user()->school_id, 404);
+
+        return School::findOrFail($schoolId);
     }
 
     /**
@@ -23,9 +27,7 @@ class PaymentDetailController extends Controller
      */
     public function show($schoolId)
     {
-        $this->assertOwnsSchool($schoolId);
-
-        $school        = School::findOrFail($schoolId);
+        $school        = $this->ownSchool($schoolId);
         $paymentDetail = PaymentDetail::where('school_id', $schoolId)->first();
 
         return response()->json([
@@ -40,9 +42,7 @@ class PaymentDetailController extends Controller
      */
     public function edit($schoolId)
     {
-        $this->assertOwnsSchool($schoolId);
-
-        $school        = School::findOrFail($schoolId);
+        $school        = $this->ownSchool($schoolId);
         $paymentDetail = PaymentDetail::where('school_id', $schoolId)->first();
 
         return view('admin.paymentDetails.edit', compact('school', 'paymentDetail'));
@@ -54,9 +54,7 @@ class PaymentDetailController extends Controller
      */
     public function upsert(Request $request, $schoolId)
     {
-        $this->assertOwnsSchool($schoolId);
-
-        $school = School::findOrFail($schoolId);
+        $school = $this->ownSchool($schoolId);
 
         $validated = $request->validate([
             'bank_name'                  => 'nullable|string|max:150',

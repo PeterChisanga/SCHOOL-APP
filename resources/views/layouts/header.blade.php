@@ -98,6 +98,13 @@
                     <p>Attendance</p>
                 </a>
             </li>
+            <!-- Fees parents paid online, held and sent on by E-School -->
+            <li class="nav-item">
+                <a href="{{ route('reconciliation.index') }}" class="nav-link {{ request()->routeIs('reconciliation.*') ? 'active' : '' }}">
+                    <i class="nav-icon fas fa-mobile-alt"></i>
+                    <p>Online payments</p>
+                </a>
+            </li>
             @endif
 
             <!-- Financials -->

@@ -28,6 +28,11 @@ use App\Http\Controllers\InventoryCategoryController;
 use App\Http\Controllers\ParentPaymentController;
 use App\Http\Controllers\Admin\AdminPaymentVerificationController;
 use App\Http\Controllers\Admin\PaymentDetailController;
+use App\Http\Controllers\Platform\DashboardController as PlatformDashboardController;
+use App\Http\Controllers\Platform\SchoolController as PlatformSchoolController;
+use App\Http\Controllers\Platform\AdminController as PlatformAdminController;
+use App\Http\Controllers\Platform\PayoutController as PlatformPayoutController;
+use App\Http\Controllers\ReconciliationController;
 
 
 
@@ -78,8 +83,10 @@ Route::middleware(['no.store'])->group(function () {
     Route::get('/payment',                     [ParentPaymentController::class, 'searchPage'])->name('payment.search');
 });
 
-// ── Admin: review pending manual payments (auth + admin + no-store) ──
-Route::middleware(['auth', 'admin', 'no.store'])
+// ── School office: review pending manual payments (auth + secretary + no-store) ──
+// 'secretary' lets both the school's secretary and its admin in; the controller
+// limits every query to the logged-in user's school.
+Route::middleware(['auth', 'secretary', 'no.store'])
     ->prefix('admin/payment-verification')
     ->name('admin.payment.verification.')
     ->group(function () {
@@ -135,6 +142,10 @@ Route::middleware(['no.store'])->group(function () {
 Route::middleware(['auth'])->group(function () {
     Route::get('/dashboard', function () {
         // Send each role to its own dashboard (mirrors the login redirect).
+        if (Auth::user()->isSuperAdmin()) {
+            return redirect()->route('platform.dashboard');
+        }
+
         $dashboardPath = match (Auth::user()->user_type) {
             'admin'     => '/admin/dashboard',
             'secretary' => '/secretary/dashboard',
@@ -186,7 +197,9 @@ Route::middleware(['auth'])->group(function () {
     Route::get('timetable/class/{class}', [TimetableController::class, 'grid'])->name('timetable.grid');
     Route::put('timetable/class/{class}', [TimetableController::class, 'save'])->name('timetable.save');
     Route::get('classes/exportPdf/{class}', [ClassController::class, 'exportPdf'])->name('classes.exportPdf');
-    Route::resource('schools', SchoolController::class);
+    // No index/destroy: a school only sees and edits itself; listing and
+    // deleting schools (tenants) belongs to the platform area.
+    Route::resource('schools', SchoolController::class)->only(['create', 'store', 'show', 'edit', 'update']);
 });
 
 Route::group(['middleware' => 'admin'], function() {
@@ -313,6 +326,9 @@ Route::group(['middleware' => 'admin'], function () {
     // Term date ranges (drive per-pupil attendance sheets)
     Route::get('settings/term-dates', [TermDateController::class, 'index'])->name('term-dates.index');
     Route::put('settings/term-dates', [TermDateController::class, 'update'])->name('term-dates.update');
+    // Fees parents paid online (Lenco): what the platform holds for this
+    // school and what it has sent on.
+    Route::get('admin/online-payments', [ReconciliationController::class, 'index'])->name('reconciliation.index');
 });
 
 Route::group(['middleware' => 'parent'], function() {
@@ -365,6 +381,25 @@ Route::middleware(['auth', 'premium'])->group(function () {
 Route::get('/subscription/upgrade', function () {
     return view('subscription.upgrade');
 })->middleware('no.store')->name('subscription.upgrade');
+
+// --- Platform area: the app owner's view across ALL schools (tenants) ---
+// Kept apart from /admin/*, which is each school's own admin. Platform admins
+// have no school; the first is created with `php artisan platform:make-admin`,
+// after that platform admins can add each other under /platform/admins.
+Route::middleware(['auth', 'super_admin'])->prefix('platform')->name('platform.')->group(function () {
+    Route::get('/', [PlatformDashboardController::class, 'index'])->name('dashboard');
+    Route::get('/schools', [PlatformSchoolController::class, 'index'])->name('schools.index');
+    Route::get('/schools/{school}', [PlatformSchoolController::class, 'show'])->name('schools.show');
+
+    // Lenco money held for schools, and payouts sending it on.
+    Route::get('/payouts', [PlatformPayoutController::class, 'index'])->name('payouts.index');
+    Route::get('/payouts/{school}', [PlatformPayoutController::class, 'show'])->name('payouts.show');
+    Route::post('/payouts/{school}', [PlatformPayoutController::class, 'store'])->name('payouts.store');
+
+    Route::get('/admins', [PlatformAdminController::class, 'index'])->name('admins.index');
+    Route::post('/admins', [PlatformAdminController::class, 'store'])->name('admins.store');
+    Route::delete('/admins/{admin}', [PlatformAdminController::class, 'destroy'])->name('admins.destroy');
+});
 
 
 Route::middleware(['auth', 'no.store'])->group(function () {
