@@ -4,7 +4,7 @@
         <meta charset="UTF-8">
         <title>Staff Login — E-School Zambia</title>
         @include('partials.pwa-head')
-        <link rel="stylesheet" href="{{ asset('style.css') }}" />
+        <link rel="stylesheet" href="{{ asset('style.css') }}?v={{ filemtime(public_path('style.css')) }}" />
         <link rel="stylesheet" href="{{ asset('plugins/fontawesome-free/css/all.min.css') }}">
         <link rel="stylesheet" href="{{ asset('plugins/icheck-bootstrap/icheck-bootstrap.min.css') }}">
         <link rel="stylesheet" href="{{ asset('dist/css/adminlte.min.css') }}">
