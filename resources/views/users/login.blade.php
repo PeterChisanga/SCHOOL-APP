@@ -11,20 +11,7 @@
     </head>
     <body>
         @include('partials.pwa-runtime')
-        <header class="simple-header">
-            <nav>
-                <a href="/"><img src="images/logo_school.png" alt="" /></a>
-                <div class="nav-links" id="navLinks">
-                <i class="fa fa-times" onclick="hideMenu()"></i>
-                <ul>
-                    <li><a href="/">HOME</a></li>
-                    <!-- <li><a href="blog.html">BLOG</a></li> -->
-                    <li><a href="/contact">CONTACT</a></li>
-                </ul>
-                </div>
-                <i class="fa fa-bars" onclick="showMenu()"></i>
-            </nav>
-        </header>
+        @include('partials.public-nav', ['navVariant' => 'site-header--solid'])
         <div class="container mt-5">
             <div class="row justify-content-center">
                 <div class="col-md-6">
@@ -88,19 +75,7 @@
 
          <!-- ------------ footer ---------- -->
         @include('footer')
-
-        <!-- -------JavaScript for toggle Menu------ -->
-        <script>
-        var navLinks = document.getElementById("navLinks");
-        function showMenu() {
-            navLinks.style.right = "0";
-        }
-        function hideMenu() {
-            navLinks.style.right = "-200px";
-        }
-        </script>
-
-        <script src="{{ asset('plugins/jquery/jquery.min.js') }}"></script>
+<script src="{{ asset('plugins/jquery/jquery.min.js') }}"></script>
     </body>
 </html>
 

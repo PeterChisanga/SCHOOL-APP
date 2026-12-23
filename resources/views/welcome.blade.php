@@ -20,39 +20,19 @@
 
   <body>
     <section class="header">
-      <nav>
-        <a href="/"><img src="{{ asset('images/logo_school.png') }}" alt="" /></a>
-        <div class="nav-links" id="navLinks">
-          <i class="fa fa-times" onclick="hideMenu()"></i>
-          <ul>
-           <li><a href="/">HOME</a></li>
-            <!-- <li><a href="blog.html">BLOG</a></li> -->
-            <li><a href="/contact">CONTACT</a></li>
-          </ul>
-        </div>
-        <i class="fa fa-bars" onclick="showMenu()"></i>
-      </nav>
+      @include('partials.public-nav', ['navVariant' => 'site-header--overlay'])
       <div class="text-box">
         <h1>Building a better school together.</h1>
-        <a href="/login" class="hero-btn">Login</a>
-        <a href="/users/create" class="hero-btn">Register Your School</a>
-       <a href="/parent/search" class="hero-btn" style="background: #0f5132; color: #fff;">Parent Portal</a>
+        <div class="hero-actions">
+          <a href="/login" class="hero-btn">Staff Login</a>
+          <a href="/users/create" class="hero-btn hero-btn--outline">Register Your School</a>
+          <a href="/parent/search" class="hero-btn hero-btn--green">Parent Portal</a>
+        </div>
       </div>
     </section>
 
     <!-- ------------ footer ---------- -->
     @include('footer')
-
-    <!-- -------JavaScript for toggle Menu------ -->
-    <script>
-      var navLinks = document.getElementById("navLinks");
-      function showMenu() {
-        navLinks.style.right = "0";
-      }
-      function hideMenu() {
-        navLinks.style.right = "-200px";
-      }
-    </script>
-    @include('partials.pwa-runtime')
+@include('partials.pwa-runtime')
   </body>
 </html>
