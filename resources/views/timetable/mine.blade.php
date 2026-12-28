@@ -2,6 +2,10 @@
 
 @section('content')
 <div class="container-fluid">
+    @include('partials.breadcrumbs', ['crumbs' => [
+        ['label' => 'Dashboard', 'url' => route('dashboard')],
+        ['label' => 'My timetable'],
+    ]])
     <div class="d-flex justify-content-between align-items-center mb-3">
         <h1>My Timetable @if($term)<small class="text-muted">({{ $term }})</small>@endif</h1>
         <div>

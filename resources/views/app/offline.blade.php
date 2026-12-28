@@ -6,6 +6,8 @@
   <meta name="theme-color" content="#0f5132">
   <title>{{ ($mode ?? 'offline') === 'online-required' ? 'Internet Required — E-School Zambia' : 'You Are Offline — E-School Zambia' }}</title>
   <style>
+<link rel="stylesheet" href="{{ asset('css/theme.css') }}?v={{ filemtime(public_path('css/theme.css')) }}">
+<script src="{{ asset('js/theme.js') }}?v={{ filemtime(public_path('js/theme.js')) }}"></script>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;

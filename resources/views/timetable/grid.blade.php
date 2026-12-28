@@ -2,6 +2,12 @@
 
 @section('content')
 <div class="container-fluid">
+    @include('partials.breadcrumbs', ['crumbs' => [
+        ['label' => 'Dashboard', 'url' => route('dashboard')],
+        ['label' => 'Timetable', 'url' => route('timetable.index', ['term' => $term])],
+        ['label' => $class->name, 'url' => route('timetable.class.view', ['class' => $class->id, 'term' => $term])],
+        ['label' => 'Edit lessons'],
+    ]])
     <div class="d-flex justify-content-between align-items-center mb-3">
         <h1>Timetable — {{ $class->name }} ({{ $term }})</h1>
         <div>
@@ -23,9 +29,7 @@
     @endif
 
     <p class="text-muted">
-        Pick a subject and teacher per cell. Save as often as you like — the admin's choice always wins,
-        even if it double-books a teacher (those cells are highlighted amber).
-        Set a subject to “—” to clear the cell.
+        Pick a subject and teacher for each lesson. Amber cells show a teacher clash.
     </p>
 
     <form method="POST" action="{{ route('timetable.save', ['class' => $class->id]) }}">

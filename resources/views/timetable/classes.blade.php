@@ -7,6 +7,11 @@
     $label = $kind === 'lesson' ? 'Lesson timetables' : (\App\Models\AssessmentTimetableEntry::kindLabel($kind) . ' timetables');
 @endphp
 <div class="container-fluid tt-wrap">
+    @include('partials.breadcrumbs', ['crumbs' => [
+        ['label' => 'Dashboard', 'url' => route('dashboard')],
+        ['label' => 'Timetable', 'url' => Auth::user()->user_type === 'admin' ? route('timetable.index', ['term' => $term, 'kind' => $kind]) : null],
+        ['label' => $label],
+    ]])
     <div class="tt-head">
         <div>
             <h1 class="tt-title">Class timetables</h1>
