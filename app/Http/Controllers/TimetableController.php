@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AssessmentTimetableEntry;
 use App\Models\ClassModel;
 use App\Models\School;
 use App\Models\Subject;
 use App\Models\Teacher;
 use App\Models\TimetableEntry;
+use App\Services\AssessmentTimetableGenerator;
 use App\Services\TimetableGenerator;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
@@ -33,25 +35,40 @@ class TimetableController extends Controller
         }
 
         $term = $this->term($request);
+        $kind = $this->timetableKind($request);
 
         $classes = ClassModel::where('school_id', $school->id)->orderBy('name')->get();
 
-        $counts = TimetableEntry::where('school_id', $school->id)
-            ->where('term', $term)
-            ->selectRaw('class_id, COUNT(*) as cells, COUNT(published_at) as published')
-            ->groupBy('class_id')
-            ->get()
-            ->keyBy('class_id');
+        $subjectCount = Subject::where('school_id', $school->id)->count();
+
+        if ($kind === 'lesson') {
+            $counts = TimetableEntry::where('school_id', $school->id)
+                ->where('term', $term)
+                ->selectRaw('class_id, COUNT(*) as cells, COUNT(published_at) as published')
+                ->groupBy('class_id')
+                ->get()
+                ->keyBy('class_id');
+        } else {
+            $counts = AssessmentTimetableEntry::where('school_id', $school->id)
+                ->where('kind', $kind)
+                ->where('term', $term)
+                ->selectRaw('class_id, COUNT(*) as cells, COUNT(published_at) as published, MIN(assessment_date) as first_date, MAX(assessment_date) as last_date')
+                ->groupBy('class_id')
+                ->get()
+                ->keyBy('class_id');
+        }
 
         return view('timetable.index', [
             'school'  => $school,
             'term'    => $term,
+            'kind'    => $kind,
             'classes' => $classes,
             'counts'  => $counts,
             'terms'   => TimetableEntry::TERMS,
             'days'    => $this->days($school),
             'periods' => $this->periods($school),
-            'subjects' => Subject::where('school_id', $school->id)->count(),
+            'subjects' => $subjectCount,
+            'defaultDuration' => $kind === 'exam' ? 120 : 60,
         ]);
     }
 
@@ -315,14 +332,352 @@ class TimetableController extends Controller
 
     /* ------------------------------------------------------- read-only views */
 
+    /* -------------------------------------------- tests & exams (dated) */
+
+    public function assessmentsGenerate(Request $request)
+    {
+        $school = $this->adminSchool();
+
+        if (! $school) {
+            return $this->notAllowed();
+        }
+
+        $data = $request->validate([
+            'kind'             => 'required|in:test,exam',
+            'term'             => 'required|string|max:20',
+            'class_id'         => 'nullable|integer',
+            'start_time'       => 'required|date_format:H:i',
+            'duration_minutes' => 'required|integer|min:15|max:600',
+            'sessions_per_day' => 'required|integer|min:1|max:4',
+            'break_minutes'    => 'nullable|integer|min:0|max:180',
+        ]);
+
+        try {
+            $cells = AssessmentTimetableGenerator::generate(
+                $school,
+                $data['kind'],
+                $data['term'],
+                [
+                    'start_time'       => $data['start_time'],
+                    'duration_minutes' => (int) $data['duration_minutes'],
+                    'sessions_per_day' => (int) $data['sessions_per_day'],
+                    'break_minutes'    => (int) ($data['break_minutes'] ?? 30),
+                ],
+                isset($data['class_id']) ? (int) $data['class_id'] : null
+            );
+        } catch (RuntimeException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        $label = AssessmentTimetableEntry::kindLabel($data['kind']);
+
+        return back()->with('success', "Generated {$cells} {$label} sitting(s) for {$data['term']}. Review them, then publish.");
+    }
+
+    public function assessmentsPublish(Request $request)
+    {
+        $school = $this->adminSchool();
+
+        if (! $school) {
+            return $this->notAllowed();
+        }
+
+        $data = $request->validate([
+            'kind'     => 'required|in:test,exam',
+            'term'     => 'required|string|max:20',
+            'class_id' => 'nullable|integer',
+            'action'   => 'required|in:publish,unpublish',
+        ]);
+
+        $value = $data['action'] === 'publish' ? now() : null;
+        $label = AssessmentTimetableEntry::kindLabel($data['kind']);
+
+        $affected = AssessmentTimetableEntry::where('school_id', $school->id)
+            ->where('kind', $data['kind'])
+            ->where('term', $data['term'])
+            ->when($data['class_id'] ?? null, fn ($query, $classId) => $query->where('class_id', $classId))
+            ->update(['published_at' => $value]);
+
+        return back()->with('success', $value
+            ? "{$label} schedule published ({$affected} sitting(s)) — teachers can see it now."
+            : "{$label} schedule unpublished ({$affected} sitting(s)) — hidden from teachers.");
+    }
+
+    public function assessmentsClear(Request $request)
+    {
+        $school = $this->adminSchool();
+
+        if (! $school) {
+            return $this->notAllowed();
+        }
+
+        $data = $request->validate([
+            'kind'     => 'required|in:test,exam',
+            'term'     => 'required|string|max:20',
+            'class_id' => 'nullable|integer',
+        ]);
+
+        $deleted = AssessmentTimetableEntry::where('school_id', $school->id)
+            ->where('kind', $data['kind'])
+            ->where('term', $data['term'])
+            ->when($data['class_id'] ?? null, fn ($query, $classId) => $query->where('class_id', $classId))
+            ->delete();
+
+        $label = AssessmentTimetableEntry::kindLabel($data['kind']);
+
+        return back()->with('success', "Cleared {$deleted} {$label} sitting(s) for {$data['term']}.");
+    }
+
+    /** Admin editor: the dated schedule for one class, test or exam. */
+    public function assessmentEdit(Request $request, ClassModel $class)
+    {
+        $school = $this->adminSchool();
+
+        if (! $school || (int) $class->school_id !== (int) $school->id) {
+            return $this->notAllowed();
+        }
+
+        $term = $this->term($request);
+        $kind = $this->assessmentKind($request);
+
+        $entries = AssessmentTimetableEntry::with(['subject', 'teacher'])
+            ->where('class_id', $class->id)
+            ->where('kind', $kind)
+            ->where('term', $term)
+            ->orderBy('assessment_date')
+            ->orderBy('start_time')
+            ->get();
+
+        return view('timetable.assessments', [
+            'school'    => $school,
+            'class'     => $class,
+            'term'      => $term,
+            'kind'      => $kind,
+            'entries'   => $entries,
+            'subjects'  => Subject::where('school_id', $school->id)->orderBy('name')->get(),
+            'teachers'  => Teacher::where('school_id', $school->id)->orderBy('last_name')->get(),
+            'published' => $entries->whereNotNull('published_at')->isNotEmpty(),
+            'kindLabel' => AssessmentTimetableEntry::kindLabel($kind),
+        ]);
+    }
+
+    public function assessmentStore(Request $request, ClassModel $class)
+    {
+        $school = $this->adminSchool();
+
+        if (! $school || (int) $class->school_id !== (int) $school->id) {
+            return $this->notAllowed();
+        }
+
+        $data = $this->validateAssessment($request, $school);
+
+        $clash = AssessmentTimetableEntry::where('class_id', $class->id)
+            ->where('kind', $data['kind'])
+            ->where('term', $data['term'])
+            ->where('assessment_date', $data['assessment_date'])
+            ->where('start_time', $data['start_time'])
+            ->exists();
+
+        if ($clash) {
+            return back()->withInput()->with('error', 'This class already has a paper starting at ' . $data['start_time'] . ' on ' . $data['assessment_date'] . '.');
+        }
+
+        $publishedAt = AssessmentTimetableEntry::where('school_id', $school->id)
+            ->where('kind', $data['kind'])
+            ->where('term', $data['term'])
+            ->whereNotNull('published_at')
+            ->value('published_at');
+
+        AssessmentTimetableEntry::create($data + [
+            'school_id'    => $school->id,
+            'class_id'     => $class->id,
+            'published_at' => $publishedAt,
+        ]);
+
+        return back()->with('success', 'Sitting added.');
+    }
+
+    public function assessmentUpdate(Request $request, ClassModel $class, AssessmentTimetableEntry $entry)
+    {
+        $school = $this->adminSchool();
+
+        if (! $school || (int) $class->school_id !== (int) $school->id || (int) $entry->class_id !== (int) $class->id) {
+            return $this->notAllowed();
+        }
+
+        $data = $this->validateAssessment($request, $school);
+
+        $clash = AssessmentTimetableEntry::where('class_id', $class->id)
+            ->where('kind', $data['kind'])
+            ->where('term', $data['term'])
+            ->where('assessment_date', $data['assessment_date'])
+            ->where('start_time', $data['start_time'])
+            ->where('id', '!=', $entry->id)
+            ->exists();
+
+        if ($clash) {
+            return back()->withInput()->with('error', 'This class already has a paper starting at ' . $data['start_time'] . ' on ' . $data['assessment_date'] . '.');
+        }
+
+        $entry->update($data);
+
+        return back()->with('success', 'Sitting updated.');
+    }
+
+    public function assessmentDestroy(ClassModel $class, AssessmentTimetableEntry $entry)
+    {
+        $school = $this->adminSchool();
+
+        if (! $school || (int) $class->school_id !== (int) $school->id || (int) $entry->class_id !== (int) $class->id) {
+            return $this->notAllowed();
+        }
+
+        $entry->delete();
+
+        return back()->with('success', 'Sitting removed.');
+    }
+
+    /** Read-only dated schedule for one class (tests or exams). */
+    public function assessmentView(Request $request, ClassModel $class)
+    {
+        if (! $this->canViewClass($class)) {
+            return $this->notAllowed();
+        }
+
+        $term = $this->currentTerm((int) $class->school_id, (string) $request->input('term', ''));
+        $kind = $this->assessmentKind($request);
+
+        $entries = AssessmentTimetableEntry::with(['subject', 'teacher'])
+            ->where('class_id', $class->id)
+            ->where('kind', $kind)
+            ->where('term', $term)
+            ->when(! $this->isAdmin(), fn ($query) => $query->whereNotNull('published_at'))
+            ->orderBy('assessment_date')
+            ->orderBy('start_time')
+            ->get();
+
+        $school = School::find($class->school_id);
+
+        return view('timetable.assessment-view', [
+            'class'     => $class,
+            'school'    => $school,
+            'term'      => $term,
+            'kind'      => $kind,
+            'kindLabel' => AssessmentTimetableEntry::kindLabel($kind),
+            'entries'   => $entries,
+            'published' => $entries->whereNotNull('published_at')->isNotEmpty(),
+        ]);
+    }
+
+    public function assessmentPrint(Request $request, ClassModel $class)
+    {
+        if (! $this->canViewClass($class)) {
+            return $this->notAllowed();
+        }
+
+        return view('timetable.print-assessments', $this->assessmentPrintData($class, $request, false));
+    }
+
+    public function assessmentPdf(Request $request, ClassModel $class)
+    {
+        if (! $this->canViewClass($class)) {
+            return $this->notAllowed();
+        }
+
+        $data = $this->assessmentPrintData($class, $request, true);
+        $kind = $this->assessmentKind($request);
+
+        return Pdf::loadView('timetable.print-assessments', $data)
+            ->setPaper('a4', 'landscape')
+            ->download(strtolower(AssessmentTimetableEntry::kindLabel($kind)) . '_timetable_'
+                . preg_replace('/[^A-Za-z0-9]+/', '_', $class->name) . '.pdf');
+    }
+
+    private function assessmentPrintData(ClassModel $class, Request $request, bool $forPdf): array
+    {
+        $school = School::find($class->school_id);
+        $term = $this->currentTerm((int) $class->school_id, (string) $request->input('term', ''));
+        $kind = $this->assessmentKind($request);
+
+        $entries = AssessmentTimetableEntry::with(['subject', 'teacher'])
+            ->where('class_id', $class->id)
+            ->where('kind', $kind)
+            ->where('term', $term)
+            ->when(! $this->isAdmin(), fn ($query) => $query->whereNotNull('published_at'))
+            ->orderBy('assessment_date')
+            ->orderBy('start_time')
+            ->get();
+
+        return [
+            'heading'  => AssessmentTimetableEntry::kindLabel($kind) . ' Timetable',
+            'subtitle' => $class->name . ' · ' . $term,
+            'school'   => $school,
+            'term'     => $term,
+            'kindLabel' => AssessmentTimetableEntry::kindLabel($kind),
+            'class'    => $class,
+            'entries'  => $entries,
+            'logoPath' => ($forPdf && $school && $school->photo)
+                ? public_path('storage/' . $school->photo)
+                : null,
+        ];
+    }
+
+    private function validateAssessment(Request $request, School $school): array
+    {
+        $data = $request->validate([
+            'kind'             => 'required|in:test,exam',
+            'term'             => 'required|string|max:20',
+            'assessment_date'  => 'required|date',
+            'start_time'       => 'required|date_format:H:i',
+            'duration_minutes' => 'required|integer|min:15|max:600',
+            'subject_id'       => 'nullable|integer',
+            'teacher_id'       => 'nullable|integer',
+            'venue'            => 'nullable|string|max:120',
+        ]);
+
+        // Only this school's subjects and teachers may be referenced.
+        $subjectIds = Subject::where('school_id', $school->id)->pluck('id')->all();
+        $teacherIds = Teacher::where('school_id', $school->id)->pluck('id')->all();
+
+        $subjectId = (int) ($data['subject_id'] ?? 0) ?: null;
+        $teacherId = (int) ($data['teacher_id'] ?? 0) ?: null;
+
+        $data['subject_id'] = in_array($subjectId, $subjectIds, true) ? $subjectId : null;
+        $data['teacher_id'] = in_array($teacherId, $teacherIds, true) ? $teacherId : null;
+        $data['duration_minutes'] = (int) $data['duration_minutes'];
+
+        return $data;
+    }
+
+    private function assessmentKind(Request $request): string
+    {
+        $kind = (string) $request->input('kind', 'exam');
+
+        return in_array($kind, [AssessmentTimetableEntry::KIND_TEST, AssessmentTimetableEntry::KIND_EXAM], true)
+            ? $kind
+            : AssessmentTimetableEntry::KIND_EXAM;
+    }
+
+    /** lesson | test | exam */
+    private function timetableKind(Request $request): string
+    {
+        $kind = (string) $request->input('kind', 'lesson');
+
+        return in_array($kind, ['lesson', AssessmentTimetableEntry::KIND_TEST, AssessmentTimetableEntry::KIND_EXAM], true)
+            ? $kind
+            : 'lesson';
+    }
+
     /** Read-only list of the classes this user may look at. */
-    public function classes()
+    public function classes(Request $request)
     {
         $classes = $this->visibleClasses();
+        $kind = $this->timetableKind($request);
 
         return view('timetable.classes', [
             'classes' => $classes,
             'term'    => $this->currentTerm((int) Auth::user()->school_id),
+            'kind'    => $kind,
         ]);
     }
 

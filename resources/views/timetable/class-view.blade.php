@@ -1,7 +1,8 @@
 @extends('layouts.app')
 
 @section('content')
-<div class="container-fluid">
+@include('timetable._styles')
+<div class="container-fluid tt-wrap">
     <div class="d-flex justify-content-between align-items-center mb-3">
         <h1>Timetable — {{ $class->name }} @if($term)<small class="text-muted">({{ $term }})</small>@endif</h1>
         <div>
@@ -19,6 +20,12 @@
             @endif
         </div>
     </div>
+
+    <nav class="tt-seg" aria-label="Timetable type">
+        <a href="{{ route('timetable.class.view', ['class' => $class->id, 'term' => $term]) }}" class="is-active" aria-current="page">Lessons</a>
+        <a href="{{ route('timetable.assessment.view', ['class' => $class->id, 'term' => $term, 'kind' => 'test']) }}">Tests</a>
+        <a href="{{ route('timetable.assessment.view', ['class' => $class->id, 'term' => $term, 'kind' => 'exam']) }}">Exams</a>
+    </nav>
 
     <div class="table-responsive">
         <table class="table table-bordered table-sm align-middle">
