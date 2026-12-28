@@ -184,6 +184,8 @@ Route::middleware(['auth'])->group(function () {
     Route::post('timetable/assessments/generate', [TimetableController::class, 'assessmentsGenerate'])->name('timetable.assessment.generate');
     Route::post('timetable/assessments/publish', [TimetableController::class, 'assessmentsPublish'])->name('timetable.assessment.publish');
     Route::post('timetable/assessments/clear', [TimetableController::class, 'assessmentsClear'])->name('timetable.assessment.clear');
+    Route::get('timetable/assessments/grid', [TimetableController::class, 'assessmentSchoolGrid'])->name('timetable.assessment.grid.school');
+    Route::get('timetable/class/{class}/assessments/grid', [TimetableController::class, 'assessmentGrid'])->name('timetable.assessment.grid');
     Route::get('timetable/class/{class}/assessments/view', [TimetableController::class, 'assessmentView'])->name('timetable.assessment.view');
     Route::get('timetable/class/{class}/assessments/print', [TimetableController::class, 'assessmentPrint'])->name('timetable.assessment.print');
     Route::get('timetable/class/{class}/assessments/pdf', [TimetableController::class, 'assessmentPdf'])->name('timetable.assessment.pdf');

@@ -3,6 +3,19 @@
 @section('content')
 @include('timetable._styles')
 <div class="container-fluid tt-wrap">
+    @php
+    $kind = 'lesson';
+    $ttHome = match (Auth::user()->user_type) {
+        'admin' => route('timetable.index', ['term' => $term, 'kind' => $kind]),
+        'secretary' => route('timetable.classes', ['term' => $term, 'kind' => $kind]),
+        default => route('timetable.mine'),
+    };
+@endphp
+    @include('partials.breadcrumbs', ['crumbs' => [
+        ['label' => 'Dashboard', 'url' => route('dashboard')],
+        ['label' => 'Timetable', 'url' => $ttHome],
+        ['label' => $class->name . ' — Lessons'],
+    ]])
     <div class="d-flex justify-content-between align-items-center mb-3">
         <h1>Timetable — {{ $class->name }} @if($term)<small class="text-muted">({{ $term }})</small>@endif</h1>
         <div>

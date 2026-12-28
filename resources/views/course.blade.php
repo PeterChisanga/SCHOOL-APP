@@ -7,6 +7,8 @@
     <link rel="icon" href="{{ asset('images/logo_school.png') }}" type="image/x-icon">
     <title>E-School Zambia Products</title>
     <link rel="stylesheet" href="style.css" />
+<link rel="stylesheet" href="{{ asset('css/theme.css') }}?v={{ filemtime(public_path('css/theme.css')) }}">
+<script src="{{ asset('js/theme.js') }}?v={{ filemtime(public_path('js/theme.js')) }}"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link

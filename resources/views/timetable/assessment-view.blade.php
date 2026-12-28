@@ -4,6 +4,19 @@
 @include('timetable._styles')
 @php $isStaff = in_array(Auth::user()->user_type, ['admin', 'secretary'], true); @endphp
 <div class="container-fluid tt-wrap">
+    @php
+    $ttHome = match (Auth::user()->user_type) {
+        'admin' => route('timetable.index', ['term' => $term, 'kind' => $kind]),
+        'secretary' => route('timetable.classes', ['term' => $term, 'kind' => $kind]),
+        default => route('timetable.mine'),
+    };
+@endphp
+    @include('partials.breadcrumbs', ['crumbs' => [
+        ['label' => 'Dashboard', 'url' => route('dashboard')],
+        ['label' => 'Timetable', 'url' => $ttHome],
+        ['label' => $class->name, 'url' => route('timetable.class.view', ['class' => $class->id, 'term' => $term])],
+        ['label' => $kindLabel . ' timetable'],
+    ]])
     <div class="tt-head">
         <div>
             <h1 class="tt-title">{{ $kindLabel }} timetable — {{ $class->name }}</h1>
@@ -17,6 +30,8 @@
                target="_blank" class="tt-btn tt-btn-ghost tt-btn-sm">Print</a>
             <a href="{{ route('timetable.assessment.pdf', ['class' => $class->id, 'term' => $term, 'kind' => $kind]) }}"
                class="tt-btn tt-btn-primary tt-btn-sm">Download PDF</a>
+            <a href="{{ route('timetable.assessment.grid.school', ['term' => $term, 'kind' => $kind]) }}"
+               class="tt-btn tt-btn-ghost tt-btn-sm">Whole-school grid</a>
             @if($isStaff)
                 <a href="{{ route('timetable.classes', ['term' => $term, 'kind' => $kind]) }}" class="tt-btn tt-btn-ghost tt-btn-sm">All classes</a>
             @else
@@ -36,6 +51,10 @@
     <div class="tt-panel">
         <div class="tt-panel-head">
             <h2 class="tt-panel-title">{{ $kindLabel }} schedule — {{ $entries->count() }} paper(s)</h2>
+            <div class="tt-view-toggle">
+                <a href="{{ route('timetable.assessment.view', ['class' => $class->id, 'term' => $term, 'kind' => $kind]) }}" class="is-active">List</a>
+                <a href="{{ route('timetable.assessment.grid', ['class' => $class->id, 'term' => $term, 'kind' => $kind]) }}">Grid</a>
+            </div>
         </div>
         <div class="tt-panel-body">
             @forelse($entries->groupBy(fn ($entry) => $entry->assessment_date->toDateString()) as $date => $dayEntries)

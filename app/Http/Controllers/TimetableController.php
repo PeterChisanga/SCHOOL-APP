@@ -569,6 +569,75 @@ class TimetableController extends Controller
         ]);
     }
 
+    /** Per-class grid: rows = dates with sittings, columns = sitting times. */
+    public function assessmentGrid(Request $request, ClassModel $class)
+    {
+        if (! $this->canViewClass($class)) {
+            return $this->notAllowed();
+        }
+
+        $term = $this->currentTerm((int) $class->school_id, (string) $request->input('term', ''));
+        $kind = $this->assessmentKind($request);
+
+        $entries = AssessmentTimetableEntry::with(['subject', 'teacher'])
+            ->where('class_id', $class->id)
+            ->where('kind', $kind)
+            ->where('term', $term)
+            ->when(! $this->isAdmin(), fn ($query) => $query->whereNotNull('published_at'))
+            ->orderBy('assessment_date')
+            ->orderBy('start_time')
+            ->get();
+
+        $times = $entries->map(fn ($entry) => $entry->startLabel())->unique()->sort()->values();
+        $dates = $entries->map(fn ($entry) => $entry->assessment_date->toDateString())->unique()->sort()->values();
+
+        return view('timetable.assessment-grid', [
+            'class'     => $class,
+            'school'    => School::find($class->school_id),
+            'term'      => $term,
+            'kind'      => $kind,
+            'kindLabel' => AssessmentTimetableEntry::kindLabel($kind),
+            'entries'   => $entries,
+            'times'     => $times,
+            'dates'     => $dates,
+            'cells'     => $entries->groupBy(fn ($entry) => $entry->assessment_date->toDateString() . '|' . $entry->startLabel()),
+            'published' => $entries->whereNotNull('published_at')->isNotEmpty(),
+        ]);
+    }
+
+    /** Whole-school grid: rows = visible classes, columns = dates with sittings. */
+    public function assessmentSchoolGrid(Request $request)
+    {
+        $term = $this->currentTerm((int) Auth::user()->school_id, (string) $request->input('term', ''));
+        $kind = $this->assessmentKind($request);
+        $classes = $this->visibleClasses();
+        $classIds = $classes->pluck('id')->all();
+
+        $entries = AssessmentTimetableEntry::with(['subject', 'teacher', 'class'])
+            ->whereIn('class_id', $classIds)
+            ->where('kind', $kind)
+            ->where('term', $term)
+            ->when(! $this->isAdmin(), fn ($query) => $query->whereNotNull('published_at'))
+            ->orderBy('assessment_date')
+            ->orderBy('start_time')
+            ->get();
+
+        $dates = $entries->map(fn ($entry) => $entry->assessment_date->toDateString())->unique()->sort()->values();
+        $times = $entries->map(fn ($entry) => $entry->startLabel())->unique()->sort()->values();
+
+        return view('timetable.assessment-school-grid', [
+            'school'    => School::find(Auth::user()->school_id),
+            'classes'   => $classes,
+            'term'      => $term,
+            'kind'      => $kind,
+            'kindLabel' => AssessmentTimetableEntry::kindLabel($kind),
+            'entries'   => $entries,
+            'dates'     => $dates,
+            'times'     => $times,
+            'cells'     => $entries->groupBy(fn ($entry) => $entry->class_id . '|' . $entry->assessment_date->toDateString()),
+        ]);
+    }
+
     public function assessmentPrint(Request $request, ClassModel $class)
     {
         if (! $this->canViewClass($class)) {
@@ -800,6 +869,12 @@ class TimetableController extends Controller
 
         $linked = \DB::table('class_teacher')->where('teacher_id', $teacher->id)->pluck('class_id')->all();
         $taught = TimetableEntry::where('teacher_id', $teacher->id)->distinct()->pluck('class_id')->all();
+        // A teacher invigilating a published test/exam can also open that class's schedules.
+        $taught = array_merge($taught, AssessmentTimetableEntry::where('teacher_id', $teacher->id)
+            ->whereNotNull('published_at')
+            ->distinct()
+            ->pluck('class_id')
+            ->all());
 
         return $classes->filter(fn ($class) => (int) $teacher->class_id === (int) $class->id
             || in_array($class->id, $linked)

@@ -14,6 +14,7 @@
       <a href="/">Home</a>
       <a href="/contact">Contact</a>
       <a href="/parent/search">Parent Portal</a>
+      <button type="button" class="site-nav-theme" data-theme-toggle onclick="toggleTheme()" aria-label="Switch colour theme" title="Switch colour theme"><span data-theme-icon aria-hidden="true">🌙</span></button>
       <a href="/login" class="site-nav-cta">Staff Login</a>
     </div>
   </nav>

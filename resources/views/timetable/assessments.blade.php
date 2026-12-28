@@ -3,13 +3,20 @@
 @section('content')
 @include('timetable._styles')
 <div class="container-fluid tt-wrap">
+    @include('partials.breadcrumbs', ['crumbs' => [
+        ['label' => 'Dashboard', 'url' => route('dashboard')],
+        ['label' => 'Timetable', 'url' => route('timetable.index', ['term' => $term, 'kind' => $kind])],
+        ['label' => $class->name, 'url' => route('timetable.assessment.view', ['class' => $class->id, 'term' => $term, 'kind' => $kind])],
+        ['label' => 'Edit ' . strtolower($kindLabel) . 's'],
+    ]])
     <div class="tt-head">
         <div>
             <h1 class="tt-title">{{ $kindLabel }} schedule — {{ $class->name }}</h1>
-            <p class="tt-sub">{{ $term }} · one sitting per paper · edit or add sittings by hand after generating.</p>
+            <p class="tt-sub">{{ $term }} @if($school) · {{ $school->name }} @endif</p>
         </div>
         <div class="d-flex flex-wrap" style="gap:.5rem">
             <a href="{{ route('timetable.index', ['term' => $term, 'kind' => $kind]) }}" class="tt-btn tt-btn-ghost tt-btn-sm">← Timetable</a>
+            <a href="{{ route('timetable.assessment.grid', ['class' => $class->id, 'term' => $term, 'kind' => $kind]) }}" class="tt-btn tt-btn-ghost tt-btn-sm">Grid</a>
             <a href="{{ route('timetable.assessment.view', ['class' => $class->id, 'term' => $term, 'kind' => $kind]) }}" class="tt-btn tt-btn-ghost tt-btn-sm">Read-only view</a>
             <a href="{{ route('timetable.assessment.print', ['class' => $class->id, 'term' => $term, 'kind' => $kind]) }}" target="_blank" class="tt-btn tt-btn-ghost tt-btn-sm">Print</a>
             <a href="{{ route('timetable.assessment.pdf', ['class' => $class->id, 'term' => $term, 'kind' => $kind]) }}" class="tt-btn tt-btn-primary tt-btn-sm">Download PDF</a>
@@ -173,7 +180,6 @@
                     </div>
                     <div class="col-md-8 tt-field d-flex align-items-end">
                         <button class="tt-btn tt-btn-primary">Add sitting</button>
-                        <span class="text-muted ml-3" style="font-size:.8rem">A class can only have one paper per date and start time.</span>
                     </div>
                 </div>
             </form>
