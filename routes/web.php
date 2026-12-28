@@ -191,6 +191,17 @@ Route::middleware(['auth'])->group(function () {
     Route::post('timetable/publish', [TimetableController::class, 'publish'])->name('timetable.publish');
     Route::post('timetable/clear', [TimetableController::class, 'clear'])->name('timetable.clear');
     Route::get('timetable/classes', [TimetableController::class, 'classes'])->name('timetable.classes');
+    // Dated test & exam schedules (one paper row per class/date/time).
+    Route::post('timetable/assessments/generate', [TimetableController::class, 'assessmentsGenerate'])->name('timetable.assessment.generate');
+    Route::post('timetable/assessments/publish', [TimetableController::class, 'assessmentsPublish'])->name('timetable.assessment.publish');
+    Route::post('timetable/assessments/clear', [TimetableController::class, 'assessmentsClear'])->name('timetable.assessment.clear');
+    Route::get('timetable/class/{class}/assessments/view', [TimetableController::class, 'assessmentView'])->name('timetable.assessment.view');
+    Route::get('timetable/class/{class}/assessments/print', [TimetableController::class, 'assessmentPrint'])->name('timetable.assessment.print');
+    Route::get('timetable/class/{class}/assessments/pdf', [TimetableController::class, 'assessmentPdf'])->name('timetable.assessment.pdf');
+    Route::get('timetable/class/{class}/assessments', [TimetableController::class, 'assessmentEdit'])->name('timetable.assessment.edit');
+    Route::post('timetable/class/{class}/assessments', [TimetableController::class, 'assessmentStore'])->name('timetable.assessment.store');
+    Route::put('timetable/class/{class}/assessments/{entry}', [TimetableController::class, 'assessmentUpdate'])->name('timetable.assessment.update');
+    Route::delete('timetable/class/{class}/assessments/{entry}', [TimetableController::class, 'assessmentDestroy'])->name('timetable.assessment.destroy');
     Route::get('timetable/class/{class}/view', [TimetableController::class, 'classView'])->name('timetable.class.view');
     Route::get('timetable/class/{class}/print', [TimetableController::class, 'classPrint'])->name('timetable.class.print');
     Route::get('timetable/class/{class}/pdf', [TimetableController::class, 'classPdf'])->name('timetable.class.pdf');
