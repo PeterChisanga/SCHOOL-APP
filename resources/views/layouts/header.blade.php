@@ -20,7 +20,7 @@
         <ul class="navbar-nav ml-auto">
         <li class="nav-item">
             <a class="nav-link" href="#" role="button" data-theme-toggle onclick="toggleTheme(); return false;" aria-label="Switch to dark mode" title="Switch to dark mode">
-            <i class="fas fa-adjust"></i>
+            <i class="fas fa-moon" data-theme-icon aria-hidden="true"></i>
             </a>
         </li>
         <li class="nav-item">
