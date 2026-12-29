@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Auth;
 
 use App\Http\Controllers\Admin\AdminAttendanceController;
 use App\Http\Controllers\AttendanceController;
@@ -23,6 +24,7 @@ use App\Http\Controllers\IncomeController;
 use App\Http\Controllers\ResultsController;
 
 use App\Http\Controllers\AssessmentController;
+use App\Http\Controllers\MarkScheduleController;
 use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\InventoryCategoryController;
 use App\Http\Controllers\ParentPaymentController;
@@ -175,6 +177,8 @@ Route::middleware(['auth'])->group(function () {
     Route::resource('examResults', ExamController::class);
 
     Route::resource('assessments', AssessmentController::class);
+    Route::get('mark-schedule', [MarkScheduleController::class, 'index'])->name('markSchedule.index');
+    Route::get('mark-schedule/pdf', [MarkScheduleController::class, 'downloadPdf'])->name('markSchedule.pdf');
 
     Route::resource('subjects', SubjectController::class);
     Route::resource('classes', ClassController::class);

@@ -20,7 +20,7 @@
         <ul class="navbar-nav ml-auto">
         <li class="nav-item">
             <a class="nav-link" href="#" role="button" data-theme-toggle onclick="toggleTheme(); return false;" aria-label="Switch to dark mode" title="Switch to dark mode">
-            <i class="fas fa-adjust"></i>
+            <i class="fas fa-moon" data-theme-icon aria-hidden="true"></i>
             </a>
         </li>
         <li class="nav-item">
@@ -208,8 +208,9 @@
             @endif
 
             <!-- Examinations -->
-            <li class="nav-item {{ request()->routeIs('examResults.*', 'assessments.*') ? 'menu-open' : '' }}">
-                <a href="#" class="nav-link {{ request()->routeIs('examResults.*', 'assessments.*') ? 'active' : '' }}">
+            @php $markScheduleActive = in_array(Auth::user()->user_type, ['teacher', 'admin', 'secretary'], true) && request()->routeIs('markSchedule.*'); @endphp
+            <li class="nav-item {{ request()->routeIs('examResults.*', 'assessments.*') || $markScheduleActive ? 'menu-open' : '' }}">
+                <a href="#" class="nav-link {{ request()->routeIs('examResults.*', 'assessments.*') || $markScheduleActive ? 'active' : '' }}">
                     <i class="nav-icon fas fa-clipboard"></i>
                     <p>
                         Examinations
@@ -229,6 +230,14 @@
                             <p>Continuous Assessments</p>
                         </a>
                     </li>
+                    @if(in_array(Auth::user()->user_type, ['teacher', 'admin', 'secretary'], true))
+                    <li class="nav-item">
+                        <a href="{{ route('markSchedule.index') }}" class="nav-link {{ request()->routeIs('markSchedule.*') ? 'active' : '' }}">
+                            <i class="far fa-circle nav-icon"></i>
+                            <p>Mark Schedule</p>
+                        </a>
+                    </li>
+                    @endif
                 </ul>
             </li>
 

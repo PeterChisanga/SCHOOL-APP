@@ -16,6 +16,17 @@
   }
   function current() { return root.getAttribute('data-theme') === 'dark' ? 'dark' : 'light'; }
 
+  function iconMarkup(name, dark) {
+    var moon = name === 'moon';
+    if (document.querySelector('link[href*="fontawesome-free"]')) {
+      return '<i class="fas fa-' + name + '" aria-hidden="true"></i>';
+    }
+    if (document.querySelector('link[href*="fontawesome"], link[href*="font-awesome"]')) {
+      return '<i class="fa fa-' + (moon ? (dark ? 'moon-o' : 'moon-o') : 'sun-o') + '" aria-hidden="true"></i>';
+    }
+    return '<span aria-hidden="true">' + (moon ? '\u263E' : '\u2600') + '</span>';
+  }
+
   function syncControls(theme) {
     var dark = theme === 'dark';
     document.querySelectorAll('[data-theme-toggle]').forEach(function (btn) {
@@ -23,7 +34,20 @@
       btn.setAttribute('title', dark ? 'Switch to light mode' : 'Switch to dark mode');
       btn.setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode');
       var icon = btn.querySelector('[data-theme-icon]');
-      if (icon) icon.textContent = dark ? '\u2600\uFE0F' : '\uD83C\uDF19';
+      if (icon) {
+        var html = iconMarkup(dark ? 'sun' : 'moon', dark);
+        if (icon.tagName === 'I' || icon.tagName === 'SPAN') {
+          var tmp = document.createElement('span');
+          tmp.innerHTML = html;
+          var next = tmp.firstElementChild;
+          if (next) {
+            next.setAttribute('data-theme-icon', '');
+            icon.replaceWith(next);
+          }
+        } else {
+          icon.outerHTML = html;
+        }
+      }
     });
   }
 
@@ -50,7 +74,8 @@
     btn.type = 'button';
     btn.className = 'tt-theme-fab';
     btn.setAttribute('data-theme-toggle', '');
-    btn.innerHTML = '<span data-theme-icon aria-hidden="true">\uD83C\uDF19</span>';
+    btn.innerHTML = iconMarkup('moon', false).replace('<i ', '<i data-theme-icon ').replace('<span ', '<span data-theme-icon ');
+    if (!btn.querySelector('[data-theme-icon]')) btn.firstElementChild.setAttribute('data-theme-icon', '');
     btn.addEventListener('click', window.toggleTheme);
     document.body.appendChild(btn);
     syncControls(root.getAttribute('data-theme'));
